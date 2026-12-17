@@ -23,8 +23,8 @@
     showView('partialView');
   }
   window.openPartial=openPartial;
-  el('newPartial').onclick=()=>openPartial();
-  el('libraryPartial').onclick=()=>openPartial();
+
+
   el('entryPartial').onclick=()=>openPartial(activeEntryId);
   el('partialBack').onclick=()=>returnTo?.();
   el('partialForm').onsubmit=async ev=>{
@@ -54,3 +54,4 @@
     }catch(_){toast('Не удалось сохранить. Проверьте свободное место.');}
   };
 })();
+

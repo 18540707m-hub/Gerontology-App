@@ -1,9 +1,11 @@
-import {relationNames,demoPeople,demoMemories,memoryGraph,familyGraph,graphPositions} from './map-data.js?v=20';
-import {drawTimeline,highlightTimeline} from './timeline.js?v=24';
+import {relationNames,demoPeople,demoMemories,memoryGraph,familyGraph,graphPositions} from './map-data.js?v=25';
+import {drawTimeline,highlightTimeline} from './timeline.js?v=25';
+import {photoElement,photoCredit} from './media.js?v=25';
 import {buildTemporalModel} from './temporal-model.js?v=24';
 const by=id=>document.getElementById(id);
 const node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
 const norm=s=>String(s||'').trim().toLocaleLowerCase('ru-RU').replace(/ё/g,'е').replace(/\s+/g,' ');
+let mode='timeline';
 let demo=false,scope='memories',relation='same_person',selected=null,back='libraryView',graph={nodes:[],edges:[]};
 let THREE,renderer,scene,camera,objects,ground,groundBounds,positions=new Map(),labels=[],frame=0,observer;
 const FLOOR_Y=-1.8,clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
@@ -21,21 +23,28 @@ function updateGraph(){
   temporal=scope==='memories'?buildTemporalModel(graph,relation):null;
   positions=temporal?temporal.positions:graphPositions(graph,true);
   by('mapRelationWrap').classList.toggle('hidden',scope==='family');
-  by('mapConnect').classList.toggle('hidden',scope==='family'||graph.nodes.length<2);
   by('mapSubtitle').textContent=scope==='family'?'Линии показывают родителей, детей и партнёров.':'Вдоль пола идёт время. Линии соединяют воспоминания об одном человеке или месте. Записи без даты вынесены отдельно.';
   by('mapCount').textContent=graph.nodes.length+' узлов · '+graph.edges.length+' связей';
   by('mapDemoNotice').classList.toggle('hidden',!demo);
   by('mapTimelineSection').classList.toggle('hidden',scope!=='memories');
-  if(temporal)drawTimeline(by('mapTimeline'),temporal,graph.edges,selected,id=>selectNode(id,false,'timeline'));
-  rebuildScene();renderSelection();renderList();resetCamera();
+  if(temporal)drawTimeline(by('mapTimeline'),temporal,graph.edges,selected,id=>selectNode(id,true,'timeline'));
+  by('mapMemories').classList.toggle('hidden',scope!=='memories');
+  by('showVera').textContent=demo?'Архив Татьяны':'Пример Веры';
+  applyMode();rebuildScene();renderSelection();renderList();resetCamera();
+  if(temporal&&selected)requestAnimationFrame(()=>highlightTimeline(by('mapTimeline'),selected,true));
 }
 function renderList(){
   const list=by('mapList');list.replaceChildren();
-  for(const n of graph.nodes){
-    const b=node('button','map-list-item',n.label+(n.year?' · '+n.year:''));b.type='button';
-    b.onclick=()=>selectNode(n.id,true);list.append(b);
+  if(scope!=='memories')return;
+  for(const n of temporal.ordered){
+    const b=node('button','memory-list-card');b.type='button';
+    const photo=photoElement(n.entry,'list-photo');if(photo)b.append(photo);
+    const body=node('span','memory-list-body');body.append(node('strong','',n.label));
+    if(n.year)body.append(node('small','',String(n.year)));
+    if(n.detail)body.append(node('span','memory-list-excerpt',n.detail));
+    b.append(body);b.onclick=()=>selectNode(n.id,true);list.append(b);
   }
-  if(!graph.nodes.length)list.append(node('p','helper-text','Пока нет записей для этой карты.'));
+  if(!graph.nodes.length)list.append(node('p','helper-text','Пока нет воспоминаний. Первая запись появится здесь.'));
 }
 function selectNode(id,inspect=false,origin='map'){
   if(!graph.nodes.some(n=>n.id===id))return;
@@ -58,53 +67,86 @@ function inspectMemory(id){
   inspector.append(close,node('h3','',n.label));
   if(n.year)inspector.append(node('p','helper-text',String(n.year)));
   inspector.append(node('p','map-detail-text',n.detail||(n.entry?.kind==='audio'?'Голосовое воспоминание.':n.entry?.partial?'Пока сохранены отдельные детали.':'Текст не добавлен.')));
-  if(n.entry?.partial)inspector.append(node('p','helper-text','Воспоминание по частям'));
+  const photos=n.entry?.demoPhoto?[n.entry]:((n.entry?.images||[]).map(im=>({images:[im]})));
+  for(const entry of photos){const img=photoElement(entry,'inspector-photo');if(img)inspector.append(img);}
+  const credit=photoCredit(n.entry);if(credit)inspector.append(credit);
+  if(n.entry?.audio instanceof Blob){const audio=node('audio','audio-player');audio.controls=true;audio.src=URL.createObjectURL(n.entry.audio);audio.addEventListener('emptied',()=>URL.revokeObjectURL(audio.src),{once:true});inspector.append(audio);}
+  if(n.entry?.partial)inspector.append(node('p','helper-text','Частичная запись'));
   const period=[n.entry?.periodStart,n.entry?.periodEnd].filter(Boolean).join(' — ');
-  if(period)inspector.append(node('p','helper-text','Период · '+period));
+  if(period)inspector.append(node('p','helper-text',period));
   if(n.entry?.place)inspector.append(node('p','helper-text','Место · '+n.entry.place));
   const names=(n.entry?.people||[]).map(p=>p.name).filter(Boolean);
   if(names.length)inspector.append(node('p','helper-text','Люди · '+names.join(', ')));
-  if(!demo){const open=node('button','secondary-button','Открыть полную запись');open.type='button';open.onclick=()=>{inspector.close();active=false;openEntry(id);};inspector.append(open);}
-  const add=node('button','text-button','Дополнить по частям');add.type='button';
-  add.onclick=()=>{
-    inspector.close();active=false;
-    const backToMap=async()=>{
-      if(!demo)realEntries=await getAllRecords();
-      showView('mapView');active=true;updateGraph();resize();inspectMemory(id);
+  const actions=node('details','memory-actions');actions.append(node('summary','','Действия'));
+  if(!demo){
+    const input=node('input');input.type='file';input.accept='image/*';input.multiple=true;input.hidden=true;
+    const addPhoto=node('button','secondary-button','Добавить фото');addPhoto.type='button';addPhoto.onclick=()=>input.click();
+    input.onchange=async()=>{
+      const files=[...input.files].filter(f=>f.type.startsWith('image/'));if(!files.length)return;
+      addPhoto.disabled=true;
+      try{
+        const entry=await getRecord(id);if(!entry)throw Error('missing');
+        entry.images=[...(entry.images||[]),...files.map(f=>({name:f.name,type:f.type,blob:f}))];
+        entry.updatedAt=Date.now();await saveRecord(entry);realEntries=await getAllRecords();
+        updateGraph();inspectMemory(id);toast('Фотографии добавлены.');
+      }catch(_){toast('Не удалось сохранить фото. Проверьте свободное место.');}
+      finally{addPhoto.disabled=false;input.value='';}
     };
-    if(demo)window.openPartial(null,n.entry,backToMap);
-    else window.openPartial(id,null,backToMap);
-  };
-  inspector.append(add);
-  window.mountReflection(inspector,n.entry,demo,{contextEntries:demo?demoMemories:undefined});
-  const links=graph.edges.filter(e=>e.a===id||e.b===id);
-  if(links.length){
-    const detail=node('details','map-inspector-links'),summary=node('summary','','Связи с другими воспоминаниями ('+links.length+')');
-    detail.append(summary);
-    for(const e of links){const other=graph.nodes.find(x=>x.id===(e.a===id?e.b:e.a));if(!other)continue;
-      const b=node('button','map-list-item',other.label+' · '+e.reason);b.type='button';
+    actions.append(addPhoto,input);
+    const open=node('button','text-button','Изменить запись');open.type='button';
+    open.onclick=()=>{inspector.close();active=false;openEntry(id);};actions.append(open);
+  }
+  window.mountReflection(actions,n.entry,demo,{contextEntries:demo?demoMemories:undefined});
+  const linked=new Map();
+  for(const e of graph.edges.filter(e=>e.a===id||e.b===id)){
+    const other=graph.nodes.find(x=>x.id===(e.a===id?e.b:e.a));if(other)linked.set(other.id,other);
+  }
+  for(const r of n.entry?.relations||[]){const other=graph.nodes.find(x=>x.id===r.to);if(other)linked.set(other.id,other);}
+  if(linked.size){
+    const detail=node('div','map-inspector-links');detail.hidden=true;
+    const toggle=node('button','text-button','Связанные воспоминания');toggle.type='button';toggle.setAttribute('aria-expanded','false');
+    toggle.onclick=()=>{detail.hidden=!detail.hidden;toggle.setAttribute('aria-expanded',String(!detail.hidden));};
+    for(const other of linked.values()){
+      const b=node('button','map-list-item',other.label);b.type='button';
       b.onclick=()=>{selectNode(other.id);inspectMemory(other.id);};detail.append(b);
     }
-    inspector.append(detail);
+    inspector.append(toggle,detail);
   }
+  if(graph.nodes.length>1){
+    const toggle=node('button','text-button','Связать с другим воспоминанием');toggle.type='button';
+    const form=node('form','memory-link-form');form.hidden=true;
+    const target=node('select','text-input');target.setAttribute('aria-label','Другое воспоминание');
+    target.append(new Option('Выберите воспоминание',''));
+    for(const other of graph.nodes)if(other.id!==id)target.append(new Option(other.label,other.id));
+    const type=node('select','text-input');type.setAttribute('aria-label','Тип связи');
+    type.append(new Option('О том же человеке','same_person'),new Option('О том же месте','same_place'));
+    const save=node('button','secondary-button','Сохранить связь');save.type='submit';
+    form.append(target,type,save);
+    toggle.onclick=()=>{form.hidden=!form.hidden;toggle.setAttribute('aria-expanded',String(!form.hidden));};
+    toggle.setAttribute('aria-expanded','false');
+    form.onsubmit=async ev=>{
+      ev.preventDefault();const to=target.value,t=type.value;if(!to||to===id)return;save.disabled=true;
+      const link=(entry,other)=>{entry.relations=entry.relations||[];if(!entry.relations.some(r=>r.to===other&&r.type===t))entry.relations.push({to:other,type:t,createdAt:Date.now()});};
+      try{
+        if(demo){link(demoMemories.find(e=>e.id===id),to);link(demoMemories.find(e=>e.id===to),id);}
+        else{const [a,b]=await Promise.all([getRecord(id),getRecord(to)]);if(!a||!b)throw Error();link(a,to);link(b,id);await Promise.all([saveRecord(a),saveRecord(b)]);realEntries=await getAllRecords();}
+        updateGraph();inspectMemory(id);toast('Связь сохранена.');
+      }catch(_){toast('Не удалось сохранить связь.');}finally{save.disabled=false;}
+    };
+    actions.append(toggle,form);
+  }
+  inspector.append(actions);
   if(!inspector.open)inspector.showModal();
 }
 function renderSelection(){
   const box=by('mapDetail');box.replaceChildren();
   const n=graph.nodes.find(x=>x.id===selected);
+  box.classList.toggle('hidden',scope==='memories');
   if(n){
-    box.append(node('h3','',n.label));
-    if(n.year)box.append(node('p','helper-text',String(n.year)));
-    if(n.detail)box.append(node('p','map-detail-text',n.detail));
-    const links=graph.edges.filter(e=>e.a===n.id||e.b===n.id);
-    if(links.length){
-      const ul=node('div','map-linked');
-      for(const e of links){const other=graph.nodes.find(x=>x.id===(e.a===n.id?e.b:e.a));if(!other)continue;
-        const b=node('button','map-list-item',other.label+' · '+e.reason);b.type='button';b.onclick=()=>selectNode(other.id);ul.append(b);}
-      box.append(ul);
-    }
-    if(scope==='memories'&&!demo){
-      const b=node('button','secondary-button','Открыть воспоминание');b.type='button';b.onclick=()=>openEntry(n.id);box.append(b);
+    if(scope==='family'){
+      box.append(node('h3','',n.label));
+      if(n.year)box.append(node('p','helper-text',String(n.year)));
+      if(n.detail)box.append(node('p','map-detail-text',n.detail));
     }
     if(scope==='family'){
       if(!demo){const add=node('button','secondary-button','+ Добавить родителя');add.type='button';
@@ -115,38 +157,21 @@ function renderSelection(){
         b.onclick=()=>{scope='memories';relation='same_person';selected=entries[0].id;by('mapScope').value=scope;by('mapRelation').value=relation;updateGraph();};box.append(b);
       }
     }
-  }else box.append(node('p','helper-text','Выберите узел на карте или в списке.'));
-  const source=by('mapSource'),target=by('mapTarget'),old=target.value;
-  options(source,graph.nodes.map(n=>[n.id,n.label]),selected);
-  options(target,graph.nodes.filter(n=>n.id!==selected).map(n=>[n.id,n.label]),old);
-}
-async function addLink(){
-  const from=by('mapSource').value,to=by('mapTarget').value;
-  if(!from||!to||from===to)return;
-  const link=(a,b)=>{a.relations=a.relations||[];if(!a.relations.some(r=>r.to===b&&r.type===relation))a.relations.push({to:b,type:relation,createdAt:Date.now()});};
-  try{
-    if(demo){link(demoMemories.find(e=>e.id===from),to);link(demoMemories.find(e=>e.id===to),from);}
-    else{
-      const [a,b]=await Promise.all([getRecord(from),getRecord(to)]);if(!a||!b)throw Error('missing');
-      link(a,to);link(b,from);await Promise.all([saveRecord(a),saveRecord(b)]);
-      realEntries=await getAllRecords();
-    }
-    selected=from;updateGraph();by('mapStatus').textContent='Связь добавлена.';
-  }catch(_){by('mapStatus').textContent='Не удалось сохранить связь.';}
+  }else if(scope==='family')box.append(node('p','helper-text','Выберите узел на карте или в списке.'));
 }
 async function openMap(which='memories',isDemo=false,focus=null){
-  back=views.find(v=>!$(v).classList.contains('hidden'))||'libraryView';
-  if(back==='mapView')back='libraryView';
-  demo=isDemo;scope=which;relation='same_person';selected=focus;
+  const previous=views.find(v=>!$(v).classList.contains('hidden'))||'homeView';
+  if(previous!=='mapView')back=previous==='familyView'?'homeView':previous;
+  demo=isDemo;scope=which;mode=which==='family'?'spatial':'timeline';relation='same_person';selected=focus;
   const token=++loading;
   try{
     if(!demo){[realEntries]=await Promise.all([getAllRecords()]);realPeople=(await getSetting('familyPeople'))?.value||[];}
     if(token!==loading)return;
-    by('mapScope').value=scope;by('mapRelation').value=relation;by('mapStatus').textContent='';
-    showView('mapView');active=true;updateGraph();await init3D();
-  }catch(_){by('mapStatus').textContent='Не удалось прочитать архив.';}
+    by('mapScope').value=scope;by('mapRelation').value=relation;
+    showView('mapView');active=true;updateGraph();if(mode==='spatial')await init3D();
+  }catch(_){toast('Не удалось прочитать архив.');}
 }
-function closeMap(){active=false;cancelAnimationFrame(frame);showView(back);}
+function closeMap(){if(scope==='family'&&demo){openMap('memories',true);return;}if(demo){openMap('memories',false);return;}active=false;cancelAnimationFrame(frame);showView(back);}
 async function init3D(){
   if(renderer){resize();animate();return;}
   try{
@@ -281,7 +306,11 @@ function rebuildScene(){
     const p=positions.get(n.id);if(!p)continue;
     const mesh=new THREE.Mesh(new THREE.SphereGeometry(.48,20,14),new THREE.MeshStandardMaterial({color:0xb89cd7,roughness:.34,metalness:.12}));
     mesh.position.set(...p);mesh.userData.id=n.id;objects.add(mesh);
-    const b=node('button','map-node-label',n.label);b.type='button';b.title=n.label;b.onclick=()=>selectNode(n.id,true);
+    const b=node('button','map-node-label');b.type='button';b.title=n.label;b.setAttribute('aria-label',n.label);
+    const photo=scope==='memories'?photoElement(n.entry,'map-node-photo'):null;
+    if(photo){b.classList.add('has-photo');b.append(photo);photo.addEventListener('error',()=>{b.classList.remove('has-photo');b.textContent=n.label;});}
+    else b.textContent=n.label;
+    b.onclick=()=>selectNode(n.id,true);
     labelHost.append(b);labels.push({id:n.id,button:b,point:V(p),mesh});
   }
   updateColors();
@@ -322,7 +351,7 @@ function resetCamera(){
   animate();
 }
 function animate(){
-  cancelAnimationFrame(frame);if(!active||!renderer||!camera)return;
+  cancelAnimationFrame(frame);if(!active||(scope==='memories'&&mode!=='spatial')||!renderer||!camera)return;
   frame=requestAnimationFrame(()=>{
   camera.position.set(focus[0]+distance*Math.cos(pitch)*Math.sin(yaw),focus[1]+distance*Math.sin(pitch),focus[2]+distance*Math.cos(pitch)*Math.cos(yaw));
   camera.lookAt(...focus);camera.updateMatrixWorld();
@@ -375,14 +404,36 @@ function bindGestures(canvas){
   });
   canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.001));},{passive:false});
 }
+function applyMode(){
+  const family=scope==='family',spatial=family||mode==='spatial';
+  by('mapModes').classList.toggle('hidden',family);
+  by('mapRelationWrap').classList.toggle('hidden',family||!spatial);
+  by('mapMore').classList.toggle('hidden',family);
+  by('mapTimelineSection').classList.toggle('hidden',spatial);
+  by('mapSpatial').classList.toggle('hidden',!spatial);
+  by('modeTimeline').setAttribute('aria-pressed',String(!spatial));
+  by('modeSpatial').setAttribute('aria-pressed',String(spatial));
+  if(!spatial)cancelAnimationFrame(frame);
+}
+async function changeMode(next){
+  if(scope!=='memories'||mode===next)return;
+  mode=next;applyMode();
+  if(mode==='spatial'){await init3D();resize();resetCamera();}
+}
+by('modeTimeline').onclick=()=>changeMode('timeline');
+by('modeSpatial').onclick=()=>changeMode('spatial');
 by('mapBack').onclick=closeMap;
-by('mapScope').onchange=e=>{scope=e.target.value;selected=null;by('mapStatus').textContent='';updateGraph();};
-by('mapRelation').onchange=e=>{relation=e.target.value;by('mapStatus').textContent='';updateGraph();};
-by('mapAdd').onclick=addLink;
-by('mapSource').onchange=e=>selectNode(e.target.value);
+by('mapRelation').onchange=e=>{relation=e.target.value;updateGraph();};
+by('showVera').onclick=()=>{by('mapMore').open=false;openMap('memories',!demo);};
+by('showFamily').onclick=()=>{by('mapMore').open=false;if(demo)openMap('family',true);else $('familyTreeButton').click();};
+by('showSettings').onclick=()=>{by('mapMore').open=false;by('settingsDialog').showModal();};
+by('closeSettings').onclick=()=>by('settingsDialog').close();
+$('familyBack').onclick=()=>openMap('memories',demo);
+window.openMemoryMap=id=>openMap('memories',false,id||null);
 by('mapZoomIn').onclick=()=>zoom(.8);by('mapZoomOut').onclick=()=>zoom(1.25);by('mapReset').onclick=resetCamera;
 by('openMemoryMap').onclick=()=>openMap('memories');
 by('openFamilyMap').onclick=()=>openMap('family');
 by('openDemoMap').onclick=()=>openMap('memories',true);
 by('entryMapButton').onclick=()=>openMap('memories',false,activeEntryId);
+
 

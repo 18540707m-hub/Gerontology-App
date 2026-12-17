@@ -119,3 +119,21 @@ export function graphPositions(graph,family=false){
   }
   return pos;
 }
+
+
+// Archival illustrations for the fictional example, not photographs of its characters.
+const cc4='https://creativecommons.org/licenses/by/4.0/';
+const commons='https://commons.wikimedia.org/wiki/File:';
+const upload='https://upload.wikimedia.org/wikipedia/commons/';
+const examples=[
+  ['m1','f/f6/History_of_snow_in_Moscow_06.jpg','History_of_snow_in_Moscow_06.jpg','В. В. Егоров / Главархив Москвы',cc4,'CC BY 4.0'],
+  ['m5','c/ca/Kindergarden_event_in_Moscow_1970s.jpg','Kindergarden_event_in_Moscow_1970s.jpg','Л. Княжинский / Главархив Москвы',cc4,'CC BY 4.0'],
+  ['m9','4/48/Moscow_families_on_1970s_02.jpg','Moscow_families_on_1970s_02.jpg','Ю. Д. Королёв / Главархив Москвы',cc4,'CC BY 4.0'],
+  ['m16','e/e5/RIAN_archive_714106_The_Borshagin%27s_at_home.jpg',"RIAN_archive_714106_The_Borshagin%27s_at_home.jpg",'Игорь Виноградов / РИА Новости','https://creativecommons.org/licenses/by-sa/3.0/','CC BY-SA 3.0']
+];
+for(const [id,path,file,author,license,licenseLabel] of examples){
+  const e=demoMemories.find(x=>x.id===id);
+  e.demoPhoto={src:upload+path,source:commons+file,author,license,licenseLabel};
+}
+Object.assign(demoMemories.find(x=>x.id==='m5'),{title:'Первый выпускной',text:'На выпускном из детского сада мы долго не хотели расставаться.'});
+Object.assign(demoMemories.find(x=>x.id==='m9'),{title:'Свадьба в семье',text:'Мы собрались всей семьёй на свадьбе. Мне запомнилось, как все радовались.'});
