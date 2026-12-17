@@ -1,0 +1,6 @@
+{
+  "name": "gerontology-app",
+  "main": "cloudflare/chat-worker.mjs",
+  "compatibility_date": "2025-01-01",
+  "workers_dev": true
+}

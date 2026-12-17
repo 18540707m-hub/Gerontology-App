@@ -35,7 +35,11 @@
   mode.onchange=()=>{if(busy){mode.value=mode.dataset.previous||'free';return;}messages=[];greet();status.textContent='Начат новый разговор в выбранном режиме.';mode.dataset.previous=mode.value;};
   mode.dataset.previous='free';
   const pages = location.hostname.endsWith('.github.io');
-  try { endpoint.value=localStorage.getItem('family-chat-endpoint') || ''; } catch (_) {}
+  const defaultEndpoint='https://gerontology-app.12478.workers.dev';
+  let savedEndpoint='';
+  try { savedEndpoint=localStorage.getItem('family-chat-endpoint') || ''; } catch (_) {}
+  try { const u=new URL(savedEndpoint); endpoint.value=u.protocol==='https:' && (u.hostname.endsWith('.workers.dev') || u.hostname.endsWith('.vercel.app')) && u.pathname==='/' && !u.search && !u.hash ? u.origin : defaultEndpoint; }
+  catch (_) { endpoint.value=defaultEndpoint; }
   if (!pages) endpoint.placeholder=location.origin;
   function base() {
     const raw=endpoint.value.trim();
@@ -134,7 +138,7 @@
       if (!result.answer) throw new Error('Пустой ответ сервиса.');
       messages=[...outgoing,{role:'assistant',content:result.answer.slice(0,2000)}].slice(-8);
       bubble('user',text+(attachment?' · '+attachment.name:'')); bubble('assistant',result.answer); input.value=''; removeAttachment(); status.textContent=result.mediaNote || '';
-    } catch (err) { status.textContent=err.message==='Failed to fetch'?'Сервис недоступен. Проверьте адрес и подключение.':err.message; }
+    } catch (err) { status.textContent=err.message==='Failed to fetch'?'Не удалось связаться с сервером Джона. Проверьте подключение к интернету или адрес сервера в параметрах разговора.':err.message; }
     finally { busy=false; mode.disabled=false; q('.chat-send').disabled=false; }
   };
 })();
