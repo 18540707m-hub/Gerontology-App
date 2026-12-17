@@ -24,11 +24,13 @@ jobs:
           mkdir -p _site/icons _site/vendor
           cp index.html app.js styles.css manifest.webmanifest sw.js chat.js chat.css family.js _site/
           cp icons/* _site/icons/
-          cp map-data.js map-view.js map.css _site/
+          cp map-data.js map-view.js map.css timeline.js partial.js reflection.js _site/
           cp vendor/three.module.min.js vendor/THREE-LICENSE.txt _site/vendor/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+      - name: Wait for Pages artifact indexing
+        run: sleep 15
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
