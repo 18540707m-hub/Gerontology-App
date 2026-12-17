@@ -134,3 +134,14 @@ body.high-contrast{--paper:#100d15;--card:#1a1622;--raised:#251e30;--ink:#fff;--
  .topbar,.back-button,.story-actions,.toast,button,.app-footer,.memory-prompt,details{display:none!important}
  body{background:white}.app-shell{max-width:none}.story-card{box-shadow:none}
 }
+.family-tree{display:grid;gap:18px;margin:22px 0}
+.family-generation{border-left:2px solid #617c67;padding-left:13px}
+.family-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+.family-person{padding:15px;border:1px solid var(--line);border-radius:15px;background:var(--card);overflow-wrap:anywhere}
+.family-person h3,.family-book h3{margin:0 0 5px}
+.family-relation{color:var(--green);font-size:15px;overflow-wrap:anywhere}
+.family-story{white-space:pre-wrap;overflow-wrap:anywhere}
+.relative-options{display:flex;flex-wrap:wrap;gap:7px}
+#relativeForm fieldset{border:1px solid var(--line);border-radius:12px;margin:14px 0;padding:10px}
+#relativeForm legend{color:var(--plum)}
+#bookInfo .secondary-button{margin:5px 8px 5px 0;text-decoration:none}

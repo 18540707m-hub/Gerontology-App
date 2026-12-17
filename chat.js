@@ -11,9 +11,9 @@
     <label class="chat-mode-label">Режим разговора <select class="chat-mode"><option value="free">Свободный разговор</option><option value="interview">Интервью о жизни</option></select></label>
     <details class="chat-character"><summary>Как общается помощник</summary><p>Как внимательный журналист и биограф. Обращается на «вы», слушает без осуждения, задаёт по одному открытому вопросу в интервью. Уважает паузы и право не отвечать. Не придумывает факты и принимает поправки. В свободном разговоре отвечает на выбранную вами тему без обязательных вопросов.</p></details>
     <details class="chat-settings"><summary>Подключение и код доступа</summary>
-      <label>Адрес сервиса Vercel <input class="chat-endpoint" type="url" placeholder="https://название.vercel.app"></label>
+      <label>Адрес сервера чата <input class="chat-endpoint" type="url" placeholder="https://название.аккаунт.workers.dev"></label>
       <label>Семейный код доступа <input class="chat-code" type="password" autocomplete="off" placeholder="Код от владельца дневника"></label>
-      <p class="chat-note">Код хранится только до закрытия страницы. Адрес нужен для версии GitHub Pages.</p>
+      <p class="chat-note">Код хранится только до закрытия страницы. Для GitHub Pages нужен адрес Cloudflare Workers или Vercel.</p>
       <button type="button" class="chat-connect">Сохранить подключение</button>
     </details>
     <div class="chat-log" role="log" aria-live="polite"></div>
@@ -24,7 +24,7 @@
     </details>
     <div class="chat-media"><label>Прикрепить аудио или видео до 2 МБ <input class="chat-file" type="file" accept="audio/*,video/mp4,video/webm"></label>
       <p class="chat-file-name chat-note"></p><button type="button" class="chat-remove-file" hidden>Убрать файл</button>
-      <label class="chat-consent" hidden><input type="checkbox"> Разрешаю отправить выбранную запись через Vercel в OpenAI для ответа</label>
+      <label class="chat-consent" hidden><input type="checkbox"> Разрешаю отправить выбранную запись через сервер чата в OpenAI для ответа</label>
     </div>
     <form><label for="familyChatInput">Ваше сообщение</label><textarea id="familyChatInput" maxlength="2000" rows="3" placeholder="Например, поговорим о книгах"></textarea>
       <div class="chat-actions"><button type="submit" class="chat-send">Отправить</button><button type="button" class="chat-clear">Новый разговор</button></div>
@@ -34,7 +34,7 @@
   const log=q('.chat-log'), status=q('.chat-status'), input=q('textarea'), code=q('.chat-code'), endpoint=q('.chat-endpoint');
   let messages = [], busy = false, attachment = null;
   const mode=q('.chat-mode');
-  mode.onchange=()=>{if(busy){mode.value=mode.dataset.previous||'free';return;}messages=[];log.replaceChildren();status.textContent='Начат новый разговор в выбранном режиме.';mode.dataset.previous=mode.value;};
+  mode.onchange=()=>{if(busy){mode.value=mode.dataset.previous||'free';return;}messages=[];greet();status.textContent='Начат новый разговор в выбранном режиме.';mode.dataset.previous=mode.value;};
   mode.dataset.previous='free';
   const pages = location.hostname.endsWith('.github.io');
   try { endpoint.value=localStorage.getItem('family-chat-endpoint') || ''; } catch (_) {}
@@ -42,14 +42,16 @@
   function base() {
     const raw=endpoint.value.trim();
     if (!raw && !pages) return location.origin;
-    let url; try { url=new URL(raw); } catch (_) { throw new Error('Укажите адрес сервиса Vercel в настройках.'); }
-    if (url.protocol!=='https:' || (!url.hostname.endsWith('.vercel.app') && url.origin!==location.origin) || url.username || url.password || url.pathname!=='/' || url.search || url.hash) throw new Error('Укажите HTTPS адрес проекта Vercel без пути.');
+    let url; try { url=new URL(raw); } catch (_) { throw new Error('Укажите адрес сервера чата в настройках.'); }
+    if (url.protocol!=='https:' || (!url.hostname.endsWith('.vercel.app') && !url.hostname.endsWith('.workers.dev') && url.origin!==location.origin) || url.username || url.password || url.pathname!=='/' || url.search || url.hash) throw new Error('Укажите HTTPS адрес сервера Cloudflare Workers или Vercel без пути.');
     return url.origin;
   }
   function bubble(role, text) {
     const p=document.createElement('p'); p.className=`chat-bubble ${role}`;
     p.textContent=text; log.append(p); log.scrollTop=log.scrollHeight;
   }
+  function greet(){log.replaceChildren();bubble('assistant','Здравствуйте, я Джон. Моя миссия — помогать вам работать над семейным архивом. Мы можем записать историю или просто поговорить.');}
+  greet();
   async function loadMemories() {
     const select=q('.chat-select'); select.replaceChildren(new Option('Выберите историю',''));
     try { for (const e of await getAllRecords()) if (e.text || e.audio) select.add(new Option(e.title || (e.text || 'Голосовая запись').slice(0,55),e.id)); } catch (_) {}
@@ -116,7 +118,7 @@
       return frames;
     } finally { video.removeAttribute('src'); video.load(); URL.revokeObjectURL(url); }
   }
-  q('.chat-clear').onclick=() => { if (busy) return; messages=[]; log.replaceChildren(); status.textContent=''; input.value=''; removeAttachment(); };
+  q('.chat-clear').onclick=() => { if (busy) return; messages=[]; greet(); status.textContent=''; input.value=''; removeAttachment(); };
   q('form').onsubmit=async e => {
     e.preventDefault(); if (busy) return;
     const text=input.value.trim() || (attachment?'Помоги понять содержание выбранной записи.':''); if (!text) return;
