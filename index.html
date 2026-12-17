@@ -11,7 +11,8 @@
   <title>Семейные воспоминания</title>
   <link rel="stylesheet" href="chat.css">
   <link rel="stylesheet" href="map.css?v=25">
-  <link rel="stylesheet" href="focus-ui.css?v=28">
+  <link rel="stylesheet" href="focus-ui.css?v=29">
+  <link rel="stylesheet" href="tour.css?v=29">
 </head>
 <body>
   <main class="app-shell">
@@ -27,7 +28,8 @@
         <div class="john-intro"><span class="john-name">Джон</span><p>Здравствуйте, я Джон. Помогу вам собрать семейный архив.</p></div>
         <svg class="botanical" viewBox="0 0 180 210" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M48 201C76 159 96 112 113 29M73 160C50 151 38 132 32 111c25 5 44 22 45 41M87 132c26-1 48-17 63-38-27 2-48 16-59 33M99 99C78 90 70 72 68 53c21 9 34 25 34 40M108 63c22-6 36-20 45-39-23 6-36 21-43 34M113 30c-8-11-7-21-3-29 8 8 10 19 3 29"/><path d="M39 121l35 34m66-53-48 27M74 63l25 33m45-63-33 27" opacity=".55"/><path d="M151 150v15m-7-7h14M37 50v12m-6-6h12M139 76v8m-4-4h8" opacity=".65"/></g></svg>
       </div>
-      <button class="archive-shortcut" id="openLibraryButton" type="button"><span aria-hidden="true">▤</span> Личный архив</button>
+      <div class="home-shortcuts"><button class="archive-shortcut" id="openLibraryButton" type="button"><span aria-hidden="true">▤</span> Личный архив</button>
+      <button class="tour-replay" id="startTour" type="button">Как пользоваться</button></div>
       <form id="johnComposer" class="john-composer">
         <label class="sr-only" for="johnMessage">Запишите сообщение</label>
         <textarea id="johnMessage" rows="4" maxlength="2000" placeholder="Запишите сообщение"></textarea>
@@ -168,11 +170,12 @@
     <dialog id="settingsDialog" class="map-inspector"><button type="button" id="closeSettings" class="text-button">Закрыть</button><h3>Настройки и копия архива</h3><label class="field-label" for="displayName">Как к вам обращаться?</label><input id="displayName" class="text-input" maxlength="60" value="Татьяна Николаевна"><button id="saveNameButton" class="secondary-button">Сохранить имя</button><label class="field-label" for="fontScale">Размер текста</label><select id="fontScale" class="text-input"><option value="normal">Обычный</option><option value="large">Крупный</option><option value="xlarge">Очень крупный</option></select><label class="category-option"><input type="checkbox" id="highContrast"><span>Повышенная контрастность</span></label><div class="tool-grid"><button id="exportButton" class="secondary-button">Скачать резервную копию</button><label class="secondary-button file-button">Восстановить из копии<input id="importFile" type="file" accept="application/json" hidden></label></div><p class="helper-text">Резервная копия хранит тексты, категории, связи, фото, хронологию, аудиозаписи, семейное древо и книгу PDF. Берегите скачанный файл.</p></dialog>
     <footer class="app-footer">Истории семьи · Личный архив</footer>
   </main>
-  <div id="toast" class="toast" role="status" aria-live="polite"></div><script src="app.js?v=28"></script><script src="family.js?v=19"></script>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div><script src="app.js?v=29"></script><script src="family.js?v=19"></script>
   <script src="composer.js?v=27"></script>
   <script src="partial.js?v=25"></script>
   <script src="reflection.js?v=23"></script>
-  <script type="module" src="map-view.js?v=28"></script>
+  <script type="module" src="map-view.js?v=29"></script>
+  <script src="tour.js?v=29"></script>
 </body>
 </html>
 
