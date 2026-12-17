@@ -3,13 +3,13 @@
   dialog.className = 'family-chat';
   dialog.innerHTML = `
     <div class="chat-log" role="log" aria-live="polite"></div>
-    <form><label for="familyChatInput">Ваш ответ Джону</label><textarea id="familyChatInput" maxlength="2000" rows="3" placeholder="Напишите Джону…"></textarea>
+    <form><label for="familyChatInput">Запишите сообщение</label><textarea id="familyChatInput" maxlength="2000" rows="3"></textarea>
       <div class="chat-actions"><button type="submit" class="chat-send">Отправить</button><button type="button" class="chat-clear">Новый разговор</button></div>
     </form><p class="chat-privacy">Сообщения передаются через выбранный сервер в OpenAI.</p><p class="chat-status" role="status"></p>
     <details class="chat-options"><summary>Параметры разговора</summary>
       <p class="chat-note">При отправке сообщение и недавние реплики передаются через выбранный сервер в OpenAI. Записи прикрепляются отдельно.</p>
       <label class="chat-mode-label">Режим разговора <select class="chat-mode"><option value="free">Свободный разговор</option><option value="interview">Интервью о жизни</option></select></label>
-      <details class="chat-character"><summary>Как общается Джон</summary><p>Как внимательный журналист и биограф. Обращается на «вы», слушает без осуждения, задаёт по одному открытому вопросу в интервью. Уважает паузы и право не отвечать. Не придумывает факты и принимает поправки. В свободном разговоре отвечает на выбранную вами тему без обязательных вопросов.</p></details>
+      <details class="chat-character"><summary>Как общается Джон</summary><p>Как внимательный журналист и биограф. Обращается на «вы», слушает без осуждения, задаёт по одному открытому вопросу в интервью. Уважает паузы и право не отвечать. Не придумывает факты и принимает поправки. В свободном разговоре отвечает на выбранную тему и, когда это уместно, мягко спрашивает о личных воспоминаниях.</p></details>
       <details class="chat-memory"><summary>Добавить воспоминание</summary>
         <select class="chat-select" aria-label="Выберите воспоминание"></select>
         <button type="button" class="chat-attach">Добавить в поле ввода</button>
