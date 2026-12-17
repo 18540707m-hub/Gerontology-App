@@ -32,19 +32,28 @@ export default {
   async fetch(request,env){
     const url=new URL(request.url);
     if(url.pathname==='/'&&request.method==='GET')return new Response('Family archive chat',{headers:{'Cache-Control':'no-store'}});
-    if(url.pathname!=='/api/chat')return new Response('Not found',{status:404});
+    const publicChat=url.pathname==='/api/public-chat';
+    if(!publicChat&&url.pathname!=='/api/chat')return new Response('Not found',{status:404});
     const origin=request.headers.get('Origin')||'';
     const allowed=(env.ALLOWED_ORIGINS||'https://18540707m-hub.github.io').split(',').map(s=>s.trim());
     if(!allowed.includes(origin))return json({error:'Недопустимый адрес приложения.'},403,{});
     const cors={'Access-Control-Allow-Origin':origin,'Vary':'Origin','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type, Authorization'};
     if(request.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
     if(request.method!=='POST')return json({error:'Метод не поддерживается.'},405,cors);
-    if(!env.OPENAI_API_KEY||!env.CHAT_ACCESS_CODE||env.CHAT_ACCESS_CODE.trim().length<16)return json({error:'Чат ещё не настроен на сервере.'},503,cors);
-    const auth=request.headers.get('Authorization')||'';
-    if(!auth.startsWith('Bearer ')||!await equal(auth.slice(7),env.CHAT_ACCESS_CODE.trim()))return json({error:'Неверный код доступа.'},401,cors);
-    const bucket=Math.floor(Date.now()/600000),rateKey=(request.headers.get('CF-Connecting-IP')||'family')+':'+bucket;
-    if(windows.size>1000)windows.clear();
-    const count=windows.get(rateKey)||0;if(count>=20)return json({error:'Слишком много запросов. Попробуйте позже.'},429,cors);
+    if(!env.OPENAI_API_KEY)return json({error:'Чат ещё не настроен на сервере.'},503,cors);
+    if(publicChat){
+      if(!env.PUBLIC_CHAT_LIMIT)return json({error:'Открытый чат временно недоступен.'},503,cors);
+      try {
+        const ip=request.headers.get('CF-Connecting-IP')||'unknown';
+        const global=await env.PUBLIC_CHAT_LIMIT.limit({key:'public-global'});
+        const client=await env.PUBLIC_CHAT_LIMIT.limit({key:'public-ip:'+ip});
+        if(!global.success||!client.success)return json({error:'Слишком много запросов. Попробуйте через минуту.'},429,cors);
+      } catch(_) {return json({error:'Открытый чат временно недоступен.'},503,cors);}
+    } else {
+      if(!env.CHAT_ACCESS_CODE||env.CHAT_ACCESS_CODE.trim().length<16)return json({error:'Чат ещё не настроен на сервере.'},503,cors);
+      const auth=request.headers.get('Authorization')||'';
+      if(!auth.startsWith('Bearer ')||!await equal(auth.slice(7),env.CHAT_ACCESS_CODE.trim()))return json({error:'Неверный код доступа.'},401,cors);
+    }
     let body;try{body=await readBody(request,4*1024*1024);}catch(_){return json({error:'Неверный или слишком большой запрос.'},400,cors);}
     const messages=body?.messages;
     if(!Array.isArray(messages)||messages.length<1||messages.length>9||messages.some(m=>!m||!['user','assistant'].includes(m.role)||typeof m.content!=='string'||!m.content.trim()||m.content.length>2000)||messages.at(-1).role!=='user')return json({error:'Проверьте сообщение.'},400,cors);
@@ -55,7 +64,10 @@ export default {
       for(const f of supplied){if(!decode(f,180000))return json({error:'Неверный кадр видео.'},400,cors);frames.push('data:image/jpeg;base64,'+f);}
       media={mime,bytes};
     }
-    windows.set(rateKey,count+1);
+    if(publicChat&&media){
+      try {const limit=await env.PUBLIC_CHAT_LIMIT.limit({key:'public-media',delta:5});if(!limit.success)return json({error:'Лимит обработки записей исчерпан. Попробуйте через минуту.'},429,cors);}
+      catch(_){return json({error:'Обработка записей временно недоступна.'},503,cors);}
+    }
     try{
       let transcript='',mediaNote='';
       if(media){
@@ -70,7 +82,7 @@ export default {
       }
       const input=messages.map(m=>({role:m.role,content:m.content.trim()}));
       if(media){const last=input.at(-1);const text=last.content+(transcript?'\nРасшифровка записи:\n'+transcript:'')+(mediaNote?'\n'+mediaNote:'');last.content=frames.length?[{type:'input_text',text},...frames.map(image_url=>({type:'input_image',image_url}))]:text;}
-      const r=await fetch('https://api.openai.com/v1/responses',{method:'POST',headers:{Authorization:'Bearer '+env.OPENAI_API_KEY.trim(),'Content-Type':'application/json'},signal:AbortSignal.timeout(25000),body:JSON.stringify({model:env.OPENAI_MODEL||'gpt-4.1-mini',store:false,max_output_tokens:450,instructions:instructions+(body.mode==='interview'?interview:free),input})});
+      const r=await fetch('https://api.openai.com/v1/responses',{method:'POST',headers:{Authorization:'Bearer '+env.OPENAI_API_KEY.trim(),'Content-Type':'application/json'},signal:AbortSignal.timeout(25000),body:JSON.stringify({model:env.OPENAI_MODEL||'gpt-4.1-mini',store:false,max_output_tokens:350,instructions:instructions+(body.mode==='interview'?interview:free),input})});
       if(!r.ok) {
         const detail=({401:'OpenAI отклонил ключ API. Проверьте секрет OPENAI_API_KEY в Cloudflare.',403:'У ключа OpenAI нет доступа к выбранной модели.',429:'OpenAI ограничил запросы. Проверьте баланс и лимиты API.'})[r.status] || 'OpenAI временно не отвечает (HTTP '+r.status+').';
         console.warn('OpenAI response status',r.status);
