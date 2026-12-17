@@ -4,6 +4,7 @@ import {photoElement,photoCredit} from './media.js?v=25';
 import {buildTemporalModel} from './temporal-model.js?v=24';
 const by=id=>document.getElementById(id);
 const node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
+const guideAction=(type,id)=>{if(demo&&window.veraGuideActive)window.dispatchEvent(new CustomEvent('vera:action',{detail:{type,id}}));};
 const norm=s=>String(s||'').trim().toLocaleLowerCase('ru-RU').replace(/ё/g,'е').replace(/\s+/g,' ');
 let mode='timeline';
 let demo=false,scope='memories',relation='same_person',selected=null,back='libraryView',graph={nodes:[],edges:[]};
@@ -60,6 +61,7 @@ function selectNode(id,inspect=false,origin='map'){
     }
   }
   if(inspect&&scope==='memories')inspectMemory(id);
+  if(scope==='family')guideAction('person',id);
 }
 const inspector=node('dialog','map-inspector');inspector.setAttribute('aria-label','Сведения о воспоминании');
 by('mapView').append(inspector);
@@ -114,7 +116,7 @@ function inspectMemory(id){
   if(linked.size){
     const detail=node('div','map-inspector-links');detail.hidden=true;
     const toggle=node('button','text-button','Связанные воспоминания');toggle.type='button';toggle.setAttribute('aria-expanded','false');
-    toggle.onclick=()=>{detail.hidden=!detail.hidden;toggle.setAttribute('aria-expanded',String(!detail.hidden));};
+    toggle.onclick=()=>{detail.hidden=!detail.hidden;toggle.setAttribute('aria-expanded',String(!detail.hidden));if(!detail.hidden)guideAction('links',id);};
     for(const other of linked.values()){
       const b=node('button','map-list-item',other.label);b.type='button';
       b.onclick=()=>{selectNode(other.id);inspectMemory(other.id);};detail.append(b);
@@ -145,7 +147,8 @@ function inspectMemory(id){
     actions.append(toggle,form);
   }
   inspector.append(actions);
-  if(!inspector.open)inspector.showModal();
+  if(!inspector.open){if(demo&&window.veraGuideActive)inspector.show();else inspector.showModal();}
+  guideAction('memory',id);
 }
 function renderSelection(){
   const box=by(scope==='family'&&mode==='timeline'?'mapFamilyDetail':'mapDetail');box.replaceChildren();
@@ -463,11 +466,15 @@ async function changeMode(next){
   if(mode==='spatial'){await init3D();resize();resetCamera();}
 }
 by('modeTimeline').onclick=()=>changeMode('timeline');
-by('modeSpatial').onclick=()=>changeMode('spatial');
-by('mapBack').onclick=closeMap;
+by('modeSpatial').onclick=async()=>{await changeMode('spatial');guideAction('spatial');};
+by('mapBack').onclick=()=>{if(window.veraGuideActive){guideAction('exit');return;}closeMap();};
 by('mapRelation').onchange=e=>{relation=e.target.value;updateGraph();};
-by('showVera').onclick=()=>{by('mapMore').open=false;openMap('memories',!demo);};
-by('showFamily').onclick=()=>{by('mapMore').open=false;if(demo)openMap('family',true,'p5');else $('familyTreeButton').click();};
+by('showVera').onclick=()=>{
+  by('mapMore').open=false;
+  if(window.veraGuideActive){if(inspector.open)inspector.close();guideAction('exit');openMap('memories',false);return;}
+  openMap('memories',!demo);
+};
+by('showFamily').onclick=async()=>{by('mapMore').open=false;if(demo){if(inspector.open)inspector.close();await openMap('family',true,'p5');guideAction('family');}else $('familyTreeButton').click();};
 by('showSettings').onclick=()=>{by('mapMore').open=false;by('settingsDialog').showModal();};
 by('closeSettings').onclick=()=>by('settingsDialog').close();
 $('familyBack').onclick=()=>openMap('memories',demo);

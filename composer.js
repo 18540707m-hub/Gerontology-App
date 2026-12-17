@@ -4,7 +4,8 @@
   const status=el('johnStatus'),log=el('johnLog'),decision=el('johnDecision'),preview=el('johnAudioPreview');
   const discard=el('johnDiscard'),endpoint='https://family-archive-chat.12478.workers.dev/api/public-chat';
   let recorder=null,stream=null,chunks=[],audio=null,audioUrl=null,busy=false,history=[],draftTimer;
-  const say=(role,text)=>{const p=document.createElement('p');p.className='john-bubble '+role;p.textContent=text;log.append(p);};
+  const johnState=state=>window.dispatchEvent(new CustomEvent("john:state",{detail:state}));
+  const say=(role,text)=>{const p=document.createElement('p');p.className='john-bubble '+role;p.textContent=text;log.append(p);if(role==='assistant')window.dispatchEvent(new CustomEvent('john:reply',{detail:text}));};
   const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.className='secondary-button';b.textContent=label;b.onclick=fn;return b;};
   const label=el('recordLabel');
   function updateAction(){
@@ -27,6 +28,7 @@
     await saveSetting('composerDraft',null);
   }
   function setRecording(on){
+    johnState(on?'listening':'idle');
     
     mic.classList.toggle('recording-active',on);send.disabled=on||busy;updateAction();
   }
@@ -91,7 +93,7 @@
   }
   function offerPartial(data){
     decision.replaceChildren();decision.classList.remove('hidden');
-    const q=document.createElement('p');q.textContent=String(data.question||'Сохранить эту деталь или вернуться к ней позже?').slice(0,240);decision.append(q);
+    const q=document.createElement('p');q.textContent=String(data.question||'Сохранить эту деталь или вернуться к ней позже?').slice(0,240);decision.append(q);window.dispatchEvent(new CustomEvent('john:reply',{detail:q.textContent}));
     decision.append(button('Сохранить эту часть',async()=>{
       if(busy)return;busy=true;try{await saveMemory(data,true);}catch(_){status.textContent='Не удалось сохранить. Попробуйте ещё раз.';}finally{busy=false;}
     }),button('Вернуться позже',async()=>{
@@ -100,7 +102,7 @@
   }
   form.onsubmit=async ev=>{
     ev.preventDefault();const text=input.value.trim();if(busy||recorder?.state==='recording'||(!text&&!audio))return;
-    busy=true;send.disabled=true;mic.disabled=true;status.textContent='Джон слушает…';decision.classList.add('hidden');
+    busy=true;johnState('thinking');send.disabled=true;mic.disabled=true;status.textContent='Джон слушает…';decision.classList.add('hidden');
     try{
       const result=await classify(text,audio);
       if(result.kind==='memory'){
@@ -115,7 +117,7 @@
       }
       status.textContent='';
     }catch(_){status.textContent='Не удалось получить ответ Джона. Сообщение осталось здесь. Попробуйте ещё раз.';saveDraftSoon();}
-    finally{busy=false;send.disabled=false;mic.disabled=false;}
+    finally{busy=false;johnState('idle');send.disabled=false;mic.disabled=false;}
   };
   async function restore(){
     if(!db){setTimeout(restore,150);return;}

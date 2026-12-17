@@ -1,0 +1,23 @@
+john-avatar{display:inline-block;flex:none;width:72px;height:72px;vertical-align:middle;filter:drop-shadow(0 3px 8px #100d1966)}
+john-avatar svg{display:block;width:100%;height:100%;overflow:visible}
+.john-head{transform-origin:90px 112px;animation:john-breathe 5s ease-in-out infinite}
+.john-eyes{transform-box:fill-box;transform-origin:center;animation:john-blink 6.8s infinite}
+html[data-john-state=thinking] .john-head{animation:john-think 2s ease-in-out infinite}
+html[data-john-state=listening] .john-head{transform:rotate(-3deg)}
+html[data-john-state=speaking] .john-mouth{transform-box:fill-box;transform-origin:center;animation:john-talk .22s ease-in-out infinite alternate}
+@keyframes john-breathe{0%,100%{transform:rotate(-.5deg)}50%{transform:rotate(.7deg) translateY(-.5px)}}
+@keyframes john-blink{0%,43%,47%,100%{transform:scaleY(1)}45%{transform:scaleY(.08)}}
+@keyframes john-think{0%,100%{transform:rotate(0)}50%{transform:rotate(3deg)}}
+@keyframes john-talk{from{transform:scaleY(.55)}to{transform:scaleY(1.6)}}
+.john-intro-row,.guide-john{display:flex;align-items:center;gap:.8rem}
+.john-intro-row .john-intro{flex:1;max-width:none}
+.john-intro-row john-avatar{width:clamp(72px,21vw,92px);height:auto;aspect-ratio:1}
+.guide-john john-avatar{width:54px;height:54px}
+.john-voice-control{display:inline-block;border:0;background:none;color:#d7b5e5;font:inherit;font-size:.83rem;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:.35rem 0}
+.john-voice-status{font-size:.75rem;color:var(--muted,#c8b6d3)}
+.john-voice-status:empty{display:none}
+@media(prefers-reduced-motion:reduce){.john-head,.john-eyes,html[data-john-state=speaking] .john-mouth,html[data-john-state=thinking] .john-head{animation:none!important}}
+
+.john-voice-note{font-size:.72rem;color:var(--muted,#c8b6d3);margin-left:.4rem}
+.reflection-identity{display:flex;align-items:center;gap:.5rem;color:#a2dfb6;font-weight:600;margin-bottom:.5rem}
+.reflection-identity john-avatar{width:32px;height:32px}

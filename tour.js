@@ -1,63 +1,74 @@
 (() => {
-  const key='family-archive-introduction-v1';
+  const key='family-archive-interactive-introduction-v2';
   const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e;};
-  const dialog=make('dialog','guide-dialog');dialog.setAttribute('aria-labelledby','guideTitle');
-  document.body.append(dialog);
-  let step=-1,highlight=null,working=false,seen=false,started=false;
+  const introDialog=make('dialog','guide-dialog guide-intro');introDialog.setAttribute('aria-labelledby','guideIntroTitle');
+  const panel=make('aside','guide-live hidden');panel.setAttribute('aria-label','Интерактивное обучение');panel.setAttribute('aria-live','polite');
+  document.body.append(introDialog,panel);
+  let step=-1,highlight=null,seen=false,started=false;
   const hasSeen=()=>{try{return seen||localStorage.getItem(key)==='done';}catch(_){return seen;}};
   const markSeen=()=>{seen=true;try{localStorage.setItem(key,'done');}catch(_){}};
   const clearHighlight=()=>{highlight?.classList.remove('guide-highlight');highlight=null;};
-  function action(text,fn,cls='secondary-button'){
-    const b=make('button',cls,text);b.type='button';b.onclick=fn;return b;
+  const action=(text,fn,cls='text-button')=>{const b=make('button',cls,text);b.type='button';b.onclick=fn;return b;};
+  const guideVoice=text=>window.dispatchEvent(new CustomEvent('john:guide',{detail:text}));
+  function johnRow(title){
+    const row=make('div','guide-john');row.append(make('john-avatar'));
+    const h=make('h2','',title);h.id='guideIntroTitle';row.append(h);return row;
   }
   function intro(){
-    if(working)return;
-    clearHighlight();started=false;step=-1;dialog.className='guide-dialog guide-intro';
-    dialog.replaceChildren(make('p','guide-kicker','Знакомство с Джоном'));
-    const title=make('h2','','Здравствуйте! Я Джон.');title.id='guideTitle';dialog.append(title);
-    dialog.append(
+    if(started)return;
+    introDialog.replaceChildren(make('p','guide-kicker','Знакомство с Джоном'),johnRow('Здравствуйте! Я Джон.'),
       make('p','','Я помогу вам собрать семейный архив. Буду слушать ваши рассказы, задавать бережные вопросы и помогать связывать воспоминания в историю вашей жизни.'),
       make('p','','Вы сами решаете, о чём говорить и сколько подробностей оставить. Записи и фотографии хранятся в этом браузере. При обращении к Джону отправленное сообщение передаётся через сервер в OpenAI.'),
-      make('p','','Сначала посмотрим на вымышленную жизнь Веры. Я покажу карту, воспоминания и семейное древо. Это займёт несколько коротких шагов.')
-    );
+      make('p','','Давайте вместе попробуем карту и семейное древо на вымышленной истории Веры.'));
+    const voice=action('Включить голос',()=>{},'john-voice-control');voice.dataset.johnVoice='';
+    const status=make('span','john-voice-status');status.dataset.johnVoiceStatus='';
+    introDialog.append(voice,status,make('span','john-voice-note','Голос браузера может использовать интернет.'));
     const controls=make('div','guide-actions');
-    controls.append(action('Посмотреть пример Веры',()=>go(0),'primary-button'),action('Пропустить',finish,'text-button'));
-    dialog.append(controls);if(!dialog.open)dialog.showModal();
+    controls.append(action('Посмотреть пример Веры',start,'primary-button'),action('Пропустить',finish));introDialog.append(controls);
+    if(!introDialog.open)introDialog.showModal();window.JohnAvatar?.refresh();
+    guideVoice('Здравствуйте! Я Джон. Я помогу вам собрать семейный архив. Давайте вместе посмотрим пример Веры.');
   }
   const steps=[
-    {title:'Жизнь Веры во времени',text:'На шкале видны годы и воспоминания Веры. Нажмите на любое из них, чтобы прочитать историю. Внутри карты можно переключаться между 2D и 3D.',open:()=>window.tourOpenMap(),target:'.map-surface'},
-    {title:'Одно воспоминание',text:'Сначала короткое введение рассказывает, какой была жизнь Веры в это время. Ниже находится само воспоминание. В вашем архиве здесь будет ваш собственный рассказ.',open:()=>window.tourOpenMemory(false),target:'.life-context'},
-    {title:'Связи по желанию',text:'Кнопка «Связанные воспоминания» открывает другие истории об этом человеке или месте. Связи остаются скрытыми, пока вы сами их не откроете.',open:()=>window.tourOpenMemory(true),target:'.map-inspector-links'},
-    {title:'Пространственная карта',text:'В режиме 3D воспоминания располагаются вдоль времени. Можно приблизить карту, выбрать историю и вернуться к 2D в том же переключателе.',open:()=>window.tourOpenSpatial(),target:'#mapStage'},
-    {title:'Семейное древо Веры',text:'Здесь видны поколения и родственные связи. Выберите человека, чтобы узнать о нём больше. Своих родственников можно добавить в личном архиве.',open:()=>window.tourOpenFamily(),target:'#mapFamily2D'},
-    {title:'Теперь ваша очередь',text:'Вернитесь на главный экран и напишите или надиктуйте первое воспоминание. Джон поможет с продолжением. Пример Веры всегда доступен в меню «Ещё» карты.',open:()=>window.tourFinish(),target:null}
+    {title:'Откройте воспоминание',text:'Нажмите на любое воспоминание Веры на шкале или в списке под картой.',event:'memory',target:'.memory-time-section'},
+    {title:'Посмотрите связи',text:'В открытой истории нажмите «Связанные воспоминания». Если связей нет, можно пропустить этот шаг.',event:'links',target:'.map-inspector[open]'},
+    {title:'Попробуйте 3D',text:'Закройте воспоминание и нажмите «3D» внутри карты. Попробуйте повернуть карту пальцем или мышью.',event:'spatial',target:'#modeSpatial'},
+    {title:'Откройте древо Веры',text:'Нажмите «Ещё», затем «Древо Веры». Здесь собраны её родственники и поколения.',event:'family',target:'#mapMore'},
+    {title:'Выберите родственника',text:'Нажмите на имя в древе. Откроются сведения об этом человеке.',event:'person',target:'#mapFamily2D'},
+    {title:'Теперь ваша очередь',text:'Вы познакомились с картой. Вернитесь на главный экран, чтобы записать свою историю.',event:null,target:null}
   ];
-  async function go(index){
-    if(working||index<0||index>=steps.length)return;
-    working=true;clearHighlight();if(dialog.open)dialog.close();
+  function render(index){
+    clearHighlight();step=index;const item=steps[index];
+    panel.replaceChildren();const row=make('div','guide-live-head');
+    row.append(make('john-avatar'),make('p','guide-kicker','Джон · Шаг '+(index+1)+' из '+steps.length));panel.append(row);
+    panel.append(make('h2','',item.title),make('p','',item.text));
+    const controls=make('div','guide-actions');
+    if(index===steps.length-1)controls.append(action('На главную',finish,'primary-button'));
+    else controls.append(action('Пропустить шаг',()=>render(index+1)),action('Завершить обучение',finish));
+    panel.append(controls);
+    highlight=document.querySelector(item.target||'.no-guide-target');highlight?.classList.add('guide-highlight');
+    guideVoice(item.title+'. '+item.text);
+  }
+  async function start(){
+    if(started)return;
+    if(introDialog.open)introDialog.close();
+    window.veraGuideActive=true;started=true;document.body.classList.add('guide-active');
     try{
-      await steps[index].open();step=index;started=true;
-      dialog.className='guide-dialog guide-step';dialog.replaceChildren();
-      const current=steps[index];
-      if(current.target){highlight=document.querySelector(current.target);highlight?.classList.add('guide-highlight');highlight?.scrollIntoView({block:'center',behavior:'instant'});}
-      dialog.append(make('p','guide-kicker','Шаг '+(index+1)+' из '+steps.length));
-      const title=make('h2','',current.title);title.id='guideTitle';dialog.append(title,make('p','',current.text));
-      const controls=make('div','guide-actions');
-      if(index>0)controls.append(action('Назад',()=>go(index-1),'text-button'));
-      controls.append(action(index===steps.length-1?'Готово':'Далее',()=>index===steps.length-1?finish():go(index+1),'primary-button'));
-      if(index<steps.length-1)controls.append(action('Завершить обучение',finish,'text-button'));
-      dialog.append(controls);dialog.showModal();
-    }catch(err){
-      console.error('Не удалось открыть учебный пример',err);
-      window.tourFinish?.();intro();
-    }finally{working=false;}
+      await window.tourOpenMap();panel.classList.remove('hidden');render(0);
+    }catch(err){console.error(err);finish();}
   }
   function finish(){
-    clearHighlight();if(dialog.open)dialog.close();
+    if(introDialog.open)introDialog.close();clearHighlight();panel.classList.add('hidden');
     if(started)window.tourFinish?.();
-    markSeen();started=false;step=-1;
+    started=false;window.veraGuideActive=false;document.body.classList.remove('guide-active');
+    markSeen();step=-1;window.JohnAvatar?.stop();
   }
-  dialog.addEventListener('cancel',e=>{e.preventDefault();finish();});
+  window.addEventListener('vera:action',e=>{
+    if(!started)return;
+    const type=e.detail?.type;
+    if(type==='exit'){finish();return;}
+    if(steps[step]?.event===type&&step<steps.length-1)render(step+1);
+  });
+  introDialog.addEventListener('cancel',e=>{e.preventDefault();finish();});
   document.addEventListener('DOMContentLoaded',()=>{
     document.getElementById('startTour').onclick=intro;
     if(!hasSeen())intro();

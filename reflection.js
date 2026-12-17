@@ -32,7 +32,7 @@
       диалог:turns.filter(t=>t.answer).slice(-2).map(t=>({вопрос:clip(t.question,90),ответ:clip(t.answer,140)})),
       другие_записи:contextFor(e,entries).slice(0,2).map(x=>({...x,фрагмент:clip(x.фрагмент,105),ответы:x.ответы.map(a=>clip(a,85))}))};
     let content=instruction+JSON.stringify(data);
-    while(content.length>1800){
+    while(content.length>1900){
       if(data.другие_записи.length>1)data.другие_записи.pop();
       else if(data.запись.текст.length>180)data.запись.текст=data.запись.текст.slice(0,Math.floor(data.запись.текст.length*.8));
       else if(data.диалог.length>1)data.диалог.shift();
@@ -67,12 +67,13 @@
   }
   window.mountReflection=async (host,entry,demo=false,options={})=>{
     const panel=make('section','reflection-panel'),thread=make('div','reflection-thread'),status=make('p','helper-text');
+    const identity=make('div','reflection-identity');identity.append(make('john-avatar'),make('span','','Джон'));
     const start=make('button','secondary-button','Обсудить с Джоном');start.type='button';
     const form=make('form','reflection-form'),input=make('textarea','text-area compact');
     input.rows=3;input.maxLength=2000;input.placeholder='Можно ответить своими словами';
     input.setAttribute('aria-label','Ваш ответ Джону');
     const send=make('button','secondary-button','Ответить');send.type='submit';
-    form.append(input,send);panel.append(start,thread,form,status);
+    form.append(input,send);panel.append(identity,start,thread,form,status);
     panel.append(make('p','helper-text','Для вопроса в OpenAI передаются текст записи, ваши ответы и краткие связанные фрагменты. Аудио и фото не отправляются.'));
     host.append(panel);thread.hidden=true;form.hidden=true;
     let fresh=entry;
@@ -98,7 +99,7 @@
         const entries=demo?(options.contextEntries||[]):await getAllRecords();
         question=await ask(entry,turns,entries);status.textContent='';
       }catch(_){question=fallback(entry,turns);status.textContent='ИИ недоступен. Показана подсказка на устройстве.';}
-      turns.push({question,answer:''});paint();
+      turns.push({question,answer:''});paint();window.dispatchEvent(new CustomEvent('john:reply',{detail:question}));
       try{await persist();}catch(_){status.textContent+=' Не удалось сохранить диалог.';}
       busy=false;send.disabled=false;
     }
