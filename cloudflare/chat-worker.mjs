@@ -39,9 +39,9 @@ export default {
     const cors={'Access-Control-Allow-Origin':origin,'Vary':'Origin','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type, Authorization'};
     if(request.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
     if(request.method!=='POST')return json({error:'Метод не поддерживается.'},405,cors);
-    if(!env.OPENAI_API_KEY||!env.CHAT_ACCESS_CODE||env.CHAT_ACCESS_CODE.length<16)return json({error:'Чат ещё не настроен на сервере.'},503,cors);
+    if(!env.OPENAI_API_KEY||!env.CHAT_ACCESS_CODE||env.CHAT_ACCESS_CODE.trim().length<16)return json({error:'Чат ещё не настроен на сервере.'},503,cors);
     const auth=request.headers.get('Authorization')||'';
-    if(!auth.startsWith('Bearer ')||!await equal(auth.slice(7),env.CHAT_ACCESS_CODE))return json({error:'Неверный код доступа.'},401,cors);
+    if(!auth.startsWith('Bearer ')||!await equal(auth.slice(7),env.CHAT_ACCESS_CODE.trim()))return json({error:'Неверный код доступа.'},401,cors);
     const bucket=Math.floor(Date.now()/600000),rateKey=(request.headers.get('CF-Connecting-IP')||'family')+':'+bucket;
     if(windows.size>1000)windows.clear();
     const count=windows.get(rateKey)||0;if(count>=20)return json({error:'Слишком много запросов. Попробуйте позже.'},429,cors);
@@ -61,7 +61,7 @@ export default {
       if(media){
         try{
           const form=new FormData();form.append('file',new Blob([media.bytes],{type:media.mime}),'recording.'+formats[media.mime]);form.append('model','gpt-transcribe');form.append('language','ru');
-          const r=await fetch('https://api.openai.com/v1/audio/transcriptions',{method:'POST',headers:{Authorization:'Bearer '+env.OPENAI_API_KEY},body:form,signal:AbortSignal.timeout(25000)});
+          const r=await fetch('https://api.openai.com/v1/audio/transcriptions',{method:'POST',headers:{Authorization:'Bearer '+env.OPENAI_API_KEY.trim()},body:form,signal:AbortSignal.timeout(25000)});
           if(!r.ok)throw new Error('transcription');transcript=String((await r.json()).text||'').slice(0,12000);
         }catch(_){
           if(!media.mime.startsWith('video/')||!frames.length)return json({error:'Не удалось расшифровать запись.'},502,cors);
@@ -70,10 +70,14 @@ export default {
       }
       const input=messages.map(m=>({role:m.role,content:m.content.trim()}));
       if(media){const last=input.at(-1);const text=last.content+(transcript?'\nРасшифровка записи:\n'+transcript:'')+(mediaNote?'\n'+mediaNote:'');last.content=frames.length?[{type:'input_text',text},...frames.map(image_url=>({type:'input_image',image_url}))]:text;}
-      const r=await fetch('https://api.openai.com/v1/responses',{method:'POST',headers:{Authorization:'Bearer '+env.OPENAI_API_KEY,'Content-Type':'application/json'},signal:AbortSignal.timeout(25000),body:JSON.stringify({model:env.OPENAI_MODEL||'gpt-4.1-mini',store:false,max_output_tokens:450,instructions:instructions+(body.mode==='interview'?interview:free),input})});
-      if(!r.ok)return json({error:'Сервис ответов недоступен. Проверьте ключ и баланс OpenAI.'},502,cors);
+      const r=await fetch('https://api.openai.com/v1/responses',{method:'POST',headers:{Authorization:'Bearer '+env.OPENAI_API_KEY.trim(),'Content-Type':'application/json'},signal:AbortSignal.timeout(25000),body:JSON.stringify({model:env.OPENAI_MODEL||'gpt-4.1-mini',store:false,max_output_tokens:450,instructions:instructions+(body.mode==='interview'?interview:free),input})});
+      if(!r.ok) {
+        const detail=({401:'OpenAI отклонил ключ API. Проверьте секрет OPENAI_API_KEY в Cloudflare.',403:'У ключа OpenAI нет доступа к выбранной модели.',429:'OpenAI ограничил запросы. Проверьте баланс и лимиты API.'})[r.status] || 'OpenAI временно не отвечает (HTTP '+r.status+').';
+        console.warn('OpenAI response status',r.status);
+        return json({error:detail},502,cors);
+      }
       const result=await r.json();const answer=(result.output||[]).flatMap(o=>o.content||[]).filter(c=>c.type==='output_text').map(c=>c.text).join('\n').trim();
       return answer?json({answer,mediaNote},200,cors):json({error:'Сервис не вернул текст ответа.'},502,cors);
-    }catch(_){return json({error:'Не удалось получить ответ. Попробуйте позже.'},502,cors);}
+    }catch(_){console.warn('OpenAI request failed');return json({error:'Сервер не смог связаться с OpenAI. Попробуйте ещё раз позже.'},502,cors);}
   }
 };
