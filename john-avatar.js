@@ -1,7 +1,6 @@
 (() => {
-  let serial=0,enabled=false,utterance=null,lastText='Здравствуйте! Я Джон. Помогу вам собрать семейный архив.',voiceStatus='';
+  let serial=0,utterance=null;
   const synth=window.speechSynthesis;
-  try{enabled=localStorage.getItem('john-voice-v1')==='on';}catch(_){}
   const portrait=id=>`<svg viewBox="0 0 180 180" aria-hidden="true" focusable="false">
   <defs>
     <radialGradient id="bg${id}" cx=".35" cy=".25" r=".85"><stop stop-color="#80648f"/><stop offset="1" stop-color="#30233e"/></radialGradient>
@@ -38,7 +37,7 @@
       </g>
       <path d="M89 71 Q86 84 84 87 Q89 91 95 87" fill="none" stroke="#aa7263" stroke-width="1.8" stroke-linecap="round"/>
       <path d="M62 84 Q69 88 76 86 M104 86 Q112 89 118 84 M73 94 Q74 99 78 102 M107 94 Q106 100 102 103" fill="none" stroke="#ae796b" stroke-width="1.3" stroke-linecap="round" opacity=".8"/>
-      <path class="john-mouth" d="M80 98 Q90 103 100 98 Q91 106 80 98Z" fill="#855659" stroke="#88565a" stroke-width="1.3" stroke-linejoin="round"/>
+      <path class="john-mouth" d="M80 99 Q90 98 100 99 Q90 100 80 99Z" fill="#855659" stroke="#88565a" stroke-width="1.3" stroke-linejoin="round"/>
       <path d="M84 108 Q90 110 96 108" fill="none" stroke="#bd8674" stroke-width="1.2" stroke-linecap="round"/>
     </g>
   </g></svg>`;
@@ -46,39 +45,56 @@
     connectedCallback(){if(!this.firstChild){this.setAttribute('role','img');this.setAttribute('aria-label','Портрет Джона');this.innerHTML=portrait(++serial);}}
   }
   if(!customElements.get('john-avatar'))customElements.define('john-avatar',JohnPortrait);
-  function state(value){document.documentElement.dataset.johnState=value;}
-  function controls(){
-    document.querySelectorAll('[data-john-voice]').forEach(b=>{
-      b.textContent=enabled?'Выключить голос':'Включить голос';b.setAttribute('aria-pressed',String(enabled));
-      b.disabled=!synth;b.title=synth?'Озвучка голосом браузера. Некоторые голоса используют интернет.':'Озвучка недоступна в этом браузере';
-    });
-    document.querySelectorAll('[data-john-voice-status]').forEach(e=>e.textContent=voiceStatus);
+  class JohnVideo extends HTMLElement {
+    connectedCallback(){
+      if(this.firstChild)return;
+      const clip=this.getAttribute('clip')||'intro';
+      if(!/^(intro|step-[0-5])$/.test(clip))return;
+      const video=document.createElement('video');
+      video.muted=true;video.playsInline=true;video.preload='auto';
+      video.setAttribute('aria-hidden','true');
+      const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      video.autoplay=!reduced;
+      for(const ext of ['webm','mp4']){
+        const source=document.createElement('source');
+        source.src=new URL('john-video/'+clip+'.'+ext,document.baseURI).href;
+        source.type=ext==='webm'?'video/webm':'video/mp4';
+        video.append(source);
+      }
+      this.append(video);this.video=video;
+      let failed=0;
+      const fallback=()=>{if(this.fallbackShown)return;this.fallbackShown=true;video.hidden=true;this.append(document.createElement('john-avatar'));};
+      video.addEventListener('error',fallback);
+      video.querySelectorAll('source').forEach(source=>source.addEventListener('error',()=>{if(++failed===2)fallback();}));
+      if(!reduced)video.play().catch(()=>{});
+    }
+    replay(){
+      if(!this.video||this.fallbackShown)return;
+      this.video.currentTime=0;this.video.play().catch(()=>{});
+    }
   }
-  function stop(){if(synth)synth.cancel();utterance=null;state('idle');}
-  function speak(text){
-    if(text)lastText=text;
-    if(!enabled||!synth||!lastText)return;
-    stop();
+  if(!customElements.get('john-video'))customElements.define('john-video',JohnVideo);
+  function stop(){if(synth)synth.cancel();utterance=null;}
+  function read(text,button){
+    if(!synth||!window.SpeechSynthesisUtterance){
+      if(button)button.textContent='Озвучка недоступна';return;
+    }
+    const wasReading=utterance&&button&&utterance._button===button;
+    const oldButton=utterance?._button;stop();
+    if(oldButton)oldButton.textContent='Прочитать текст';
+    if(wasReading)return;
     const voices=synth.getVoices(),russian=voices.filter(v=>/^ru(?:-|$)/i.test(v.lang));
-    if(voices.length&&!russian.length){voiceStatus='Русский голос в браузере не найден.';enabled=false;controls();return;}
-    const u=new SpeechSynthesisUtterance(lastText);utterance=u;u.lang='ru-RU';u.rate=.88;u.pitch=.92;
+    if(voices.length&&!russian.length){if(button)button.textContent='Русский голос недоступен';return;}
+    const u=new SpeechSynthesisUtterance(text);utterance=u;u._button=button;u.lang='ru-RU';u.rate=.88;u.pitch=.92;
     if(russian.length)u.voice=russian.find(v=>v.localService)||russian[0];
-    u.onstart=()=>{if(utterance===u)state('speaking');};
-    u.onend=()=>{if(utterance===u){utterance=null;state('idle');}};
-    u.onerror=e=>{if(utterance!==u)return;utterance=null;state('idle');if(e.error!=='interrupted'&&e.error!=='canceled'){voiceStatus='Озвучка недоступна. Проверьте голосовой движок устройства.';controls();}};
-    synth.speak(u);
+    if(button)button.textContent='Остановить озвучку';
+    const done=()=>{if(utterance!==u)return;utterance=null;if(button)button.textContent='Прочитать текст';};
+    u.onend=done;u.onerror=done;synth.speak(u);
   }
-  function toggle(){
-    enabled=!enabled;voiceStatus=enabled?'Голос браузера может использовать интернет.':'';
-    try{localStorage.setItem('john-voice-v1',enabled?'on':'off');}catch(_){}
-    controls();if(enabled)speak(lastText);else stop();
-  }
-  document.addEventListener('click',e=>{if(e.target.closest('[data-john-voice]'))toggle();});
-  window.addEventListener('john:state',e=>{if(e.detail==='listening'||e.detail==='thinking'){stop();state(e.detail);}else if(e.detail==='idle'&&document.documentElement.dataset.johnState!=='speaking')state('idle');});
-  window.addEventListener('john:reply',e=>speak(String(e.detail||'')));
-  window.addEventListener('john:guide',e=>speak(String(e.detail||'')));
-  window.JohnAvatar={speak,stop,refresh:controls};
-  if(synth)synth.addEventListener('voiceschanged',controls);
-  document.addEventListener('DOMContentLoaded',controls);
-  state('idle');
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('[data-john-read]');
+    if(b)read(b.dataset.johnRead,b);
+  });
+  window.addEventListener('john:state',e=>{document.documentElement.dataset.johnState=e.detail||'idle';});
+  window.JohnAvatar={read,stop};
 })();

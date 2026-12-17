@@ -9,9 +9,14 @@
   const markSeen=()=>{seen=true;try{localStorage.setItem(key,'done');}catch(_){}};
   const clearHighlight=()=>{highlight?.classList.remove('guide-highlight');highlight=null;};
   const action=(text,fn,cls='text-button')=>{const b=make('button',cls,text);b.type='button';b.onclick=fn;return b;};
-  const guideVoice=text=>window.dispatchEvent(new CustomEvent('john:guide',{detail:text}));
+  function mediaControls(clip,text){
+    const controls=make('div','john-media-controls');
+    const replay=action('Повторить видео',()=>controls.parentElement.querySelector('john-video')?.replay(),'john-voice-control');
+    const read=action('Прочитать текст',()=>window.JohnAvatar?.read(text,read),'john-voice-control');
+    controls.append(replay,read);return controls;
+  }
   function johnRow(title){
-    const row=make('div','guide-john');row.append(make('john-avatar'));
+    const row=make('div','guide-john');const video=make('john-video');video.setAttribute('clip','intro');row.append(video);
     const h=make('h2','',title);h.id='guideIntroTitle';row.append(h);return row;
   }
   function intro(){
@@ -20,13 +25,11 @@
       make('p','','Я помогу вам собрать семейный архив. Буду слушать ваши рассказы, задавать бережные вопросы и помогать связывать воспоминания в историю вашей жизни.'),
       make('p','','Вы сами решаете, о чём говорить и сколько подробностей оставить. Записи и фотографии хранятся в этом браузере. При обращении к Джону отправленное сообщение передаётся через сервер в OpenAI.'),
       make('p','','Давайте вместе попробуем карту и семейное древо на вымышленной истории Веры.'));
-    const voice=action('Включить голос',()=>{},'john-voice-control');voice.dataset.johnVoice='';
-    const status=make('span','john-voice-status');status.dataset.johnVoiceStatus='';
-    introDialog.append(voice,status,make('span','john-voice-note','Голос браузера может использовать интернет.'));
+    const media=mediaControls('intro','Здравствуйте! Я Джон. Я помогу вам собрать семейный архив. Буду слушать ваши рассказы, задавать бережные вопросы и помогать связывать воспоминания в историю вашей жизни. Вы сами решаете, о чём говорить и сколько подробностей оставить. Записи и фотографии хранятся в этом браузере. При обращении к Джону отправленное сообщение передаётся через сервер в OpenAI. Давайте вместе попробуем карту и семейное древо на вымышленной истории Веры.');
+    introDialog.append(media);
     const controls=make('div','guide-actions');
     controls.append(action('Посмотреть пример Веры',start,'primary-button'),action('Пропустить',finish));introDialog.append(controls);
-    if(!introDialog.open)introDialog.showModal();window.JohnAvatar?.refresh();
-    guideVoice('Здравствуйте! Я Джон. Я помогу вам собрать семейный архив. Давайте вместе посмотрим пример Веры.');
+    if(!introDialog.open)introDialog.showModal();
   }
   const steps=[
     {title:'Откройте воспоминание',text:'Нажмите на любое воспоминание Веры на шкале или в списке под картой.',event:'memory',target:'.memory-time-section'},
@@ -39,14 +42,13 @@
   function render(index){
     clearHighlight();step=index;const item=steps[index];
     panel.replaceChildren();const row=make('div','guide-live-head');
-    row.append(make('john-avatar'),make('p','guide-kicker','Джон · Шаг '+(index+1)+' из '+steps.length));panel.append(row);
+    const video=make('john-video');video.setAttribute('clip','step-'+index);row.append(video,make('p','guide-kicker','Джон · Шаг '+(index+1)+' из '+steps.length));panel.append(row);
     panel.append(make('h2','',item.title),make('p','',item.text));
     const controls=make('div','guide-actions');
     if(index===steps.length-1)controls.append(action('На главную',finish,'primary-button'));
     else controls.append(action('Пропустить шаг',()=>render(index+1)),action('Завершить обучение',finish));
-    panel.append(controls);
+    panel.append(mediaControls('step-'+index,item.title+'. '+item.text),controls);
     highlight=document.querySelector(item.target||'.no-guide-target');highlight?.classList.add('guide-highlight');
-    guideVoice(item.title+'. '+item.text);
   }
   async function start(){
     if(started)return;
