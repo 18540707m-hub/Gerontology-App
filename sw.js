@@ -1,5 +1,5 @@
-const CACHE='family-memories-shell-v21';
-const FILES=['./','./index.html','./styles.css?v=15','./app.js?v=21','./family.js?v=19','./chat.js?v=16','./chat.css','./map.css?v=21','./map-view.js?v=21','./map-data.js?v=20','./timeline.js?v=20','./partial.js?v=21','./reflection.js?v=21','./vendor/three.module.min.js','./manifest.webmanifest','./icons/book.svg','./icons/icon-192.png','./icons/icon-512.png'];
+const CACHE='family-memories-shell-v22';
+const FILES=['./','./index.html','./styles.css?v=15','./app.js?v=22','./family.js?v=19','./chat.js?v=16','./chat.css','./map.css?v=21','./map-view.js?v=21','./map-data.js?v=20','./timeline.js?v=20','./partial.js?v=21','./reflection.js?v=22','./vendor/three.module.min.js','./manifest.webmanifest','./icons/book.svg','./icons/icon-192.png','./icons/icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE&&(k.startsWith('family-memories-shell-')||k.startsWith('tatyana-diary-shell-'))).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
