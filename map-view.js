@@ -1,5 +1,6 @@
 import {relationNames,demoPeople,demoMemories,memoryGraph,familyGraph,graphPositions} from './map-data.js?v=20';
-import {drawTimeline,highlightTimeline} from './timeline.js?v=20';
+import {drawTimeline,highlightTimeline} from './timeline.js?v=24';
+import {buildTemporalModel} from './temporal-model.js?v=24';
 const by=id=>document.getElementById(id);
 const node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
 const norm=s=>String(s||'').trim().toLocaleLowerCase('ru-RU').replace(/ё/g,'е').replace(/\s+/g,' ');
@@ -7,7 +8,7 @@ let demo=false,scope='memories',relation='same_person',selected=null,back='libra
 let THREE,renderer,scene,camera,objects,ground,groundBounds,positions=new Map(),labels=[],frame=0,observer;
 const FLOOR_Y=-1.8,clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 let yaw=.24,pitch=.38,distance=15,fitDistance=15,focus=[0,0,0],active=false;
-let pointers=new Map(),pinch=0,realEntries=[],realPeople=[],loading=0;
+let pointers=new Map(),pinch=0,realEntries=[],realPeople=[],loading=0,temporal=null,timeLabels=[];
 const stage=by('mapStage'),canvasHost=by('mapCanvas'),labelHost=by('mapLabels');
 function options(select,items,chosen){
   select.replaceChildren(...items.map(([value,label])=>{const o=node('option','',label);o.value=value;return o;}));
@@ -17,14 +18,15 @@ function updateGraph(){
   const entries=demo?demoMemories:realEntries,people=demo?demoPeople:realPeople;
   graph=scope==='family'?familyGraph(people):memoryGraph(entries,relation);
   if(!graph.nodes.some(n=>n.id===selected))selected=graph.nodes[0]?.id||null;
-  positions=graphPositions(graph,scope==='family');
+  temporal=scope==='memories'?buildTemporalModel(graph,relation):null;
+  positions=temporal?temporal.positions:graphPositions(graph,true);
   by('mapRelationWrap').classList.toggle('hidden',scope==='family');
   by('mapConnect').classList.toggle('hidden',scope==='family'||graph.nodes.length<2);
-  by('mapSubtitle').textContent=scope==='family'?'Линии показывают родителей, детей и партнёров.':'Линии соединяют записи с общим человеком или местом. Указанные вручную связи тоже показаны.';
+  by('mapSubtitle').textContent=scope==='family'?'Линии показывают родителей, детей и партнёров.':'Вдоль пола идёт время. Линии соединяют воспоминания об одном человеке или месте. Записи без даты вынесены отдельно.';
   by('mapCount').textContent=graph.nodes.length+' узлов · '+graph.edges.length+' связей';
   by('mapDemoNotice').classList.toggle('hidden',!demo);
   by('mapTimelineSection').classList.toggle('hidden',scope!=='memories');
-  if(scope==='memories')drawTimeline(by('mapTimeline'),graph.nodes,selected,id=>selectNode(id));
+  if(temporal)drawTimeline(by('mapTimeline'),temporal,graph.edges,selected,id=>selectNode(id,false,'timeline'));
   rebuildScene();renderSelection();renderList();resetCamera();
 }
 function renderList(){
@@ -35,10 +37,16 @@ function renderList(){
   }
   if(!graph.nodes.length)list.append(node('p','helper-text','Пока нет записей для этой карты.'));
 }
-function selectNode(id,inspect=false){
+function selectNode(id,inspect=false,origin='map'){
   if(!graph.nodes.some(n=>n.id===id))return;
   selected=id;updateColors();renderSelection();
-  if(scope==='memories')highlightTimeline(by('mapTimeline'),id);
+  if(temporal){
+    highlightTimeline(by('mapTimeline'),id,origin!=='timeline');
+    if(origin==='timeline'&&camera&&THREE&&positions.has(id)){
+      const projected=new THREE.Vector3(...positions.get(id)).project(camera);
+      if(Math.abs(projected.x)>.85||Math.abs(projected.y)>.85||projected.z>1){focus[0]=positions.get(id)[0];animate();}
+    }
+  }
   if(inspect&&scope==='memories')inspectMemory(id);
 }
 const inspector=node('dialog','map-inspector');inspector.setAttribute('aria-label','Сведения о воспоминании');
@@ -191,6 +199,12 @@ function softwareRenderer(){
         function line(a,b){if(!visible(a)||!visible(b))return;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle='rgba(159,137,181,.38)';ctx.lineWidth=1;ctx.stroke();}
         for(let x=left;x<=right+step*.01;x+=step)line(point(x,back),point(x,front));
         for(let z=back;z<=front+step*.01;z+=step)line(point(left,z),point(right,z));
+        if(temporal&&temporal.ordered.length){
+          const z=temporal.axisZ;ctx.strokeStyle='#a2dfb6';ctx.lineWidth=2;
+          const axisLine=(a,b)=>{if(!visible(a)||!visible(b))return;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();};
+          axisLine(point(temporal.minX-1,z),point(temporal.maxX+1,z));
+          for(const x of [...temporal.ticks.map(t=>t.x),...(temporal.undatedX===null?[]:[temporal.undatedX])])axisLine(point(x,z-.22),point(x,z+.22));
+        }
       }
       for(const obj of objects.children){
         const e=obj.userData.edge;if(!e)continue;
@@ -202,7 +216,7 @@ function softwareRenderer(){
       ctx.globalAlpha=1;
       const dots=labels.map(l=>{
         const p=project(l.point,cam),v=l.point.clone().applyMatrix4(cam.matrixWorldInverse);
-        const radius=Math.max(2,.29*l.mesh.scale.x*h/(2*Math.tan(cam.fov*Math.PI/360)*Math.max(.1,-v.z)));
+        const radius=Math.max(2,.48*l.mesh.scale.x*h/(2*Math.tan(cam.fov*Math.PI/360)*Math.max(.1,-v.z)));
         return {p,radius,mesh:l.mesh,depth:v.z};
       }).sort((a,b)=>a.depth-b.depth);
       for(const {p,radius:r,mesh} of dots){
@@ -225,21 +239,37 @@ function rebuildGround(){
   const ps=[...positions.values()];
   const extent=Math.max(6,...ps.flatMap(p=>[Math.abs(p[0])+2,Math.abs(p[2])+2]));
   const step=Math.pow(2,Math.ceil(Math.log2(extent/8))),half=Math.ceil(extent/step)*step;
-  groundBounds={left:-half,right:half,back:-half,front:half,step};
-  const plane=new THREE.Mesh(new THREE.PlaneGeometry(half*2,half*2),
+  const zs=ps.map(p=>p[2]);
+  const bounds=temporal&&ps.length?{
+    left:Math.floor((temporal.minX-2)/step)*step,right:Math.ceil((temporal.maxX+2)/step)*step,
+    back:Math.floor((Math.min(...zs)-2)/step)*step,front:Math.ceil((temporal.axisZ+1.5)/step)*step,step
+  }:{left:-half,right:half,back:-half,front:half,step};
+  groundBounds=bounds;
+  const {left,right,back,front}=bounds;
+  const plane=new THREE.Mesh(new THREE.PlaneGeometry(right-left,front-back),
     new THREE.MeshBasicMaterial({color:0x514264,transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false}));
-  plane.rotation.x=-Math.PI/2;plane.position.y=FLOOR_Y-.01;ground.add(plane);
+  plane.rotation.x=-Math.PI/2;plane.position.set((left+right)/2,FLOOR_Y-.01,(back+front)/2);ground.add(plane);
   const vertices=[];
-  for(let v=-half;v<=half+step*.01;v+=step){
-    vertices.push(-half,FLOOR_Y, v,half,FLOOR_Y,v,v,FLOOR_Y,-half,v,FLOOR_Y,half);
-  }
+  for(let x=left;x<=right+step*.01;x+=step)vertices.push(x,FLOOR_Y,back,x,FLOOR_Y,front);
+  for(let z=back;z<=front+step*.01;z+=step)vertices.push(left,FLOOR_Y,z,right,FLOOR_Y,z);
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
   ground.add(new THREE.LineSegments(geo,new THREE.LineBasicMaterial({color:0x9f89b5,transparent:true,opacity:.38,depthWrite:false})));
+  if(temporal&&temporal.ordered.length){
+    const z=temporal.axisZ,y=FLOOR_Y+.025,vs=[temporal.minX-1,y,z,temporal.maxX+1,y,z];
+    for(const t of temporal.ticks)vs.push(t.x,y,z-.22,t.x,y,z+.22);
+    if(temporal.undatedX!==null)vs.push(temporal.undatedX,y,z-.22,temporal.undatedX,y,z+.22);
+    const axisGeo=new THREE.BufferGeometry();axisGeo.setAttribute('position',new THREE.Float32BufferAttribute(vs,3));
+    ground.add(new THREE.LineSegments(axisGeo,new THREE.LineBasicMaterial({color:0xa2dfb6,transparent:true,opacity:.95})));
+  }
 }
 function rebuildScene(){
-  labelHost.replaceChildren();labels=[];
+  labelHost.replaceChildren();labels=[];timeLabels=[];
   if(!objects)return;
   disposeGroup();rebuildGround();
+  if(temporal&&temporal.ordered.length){
+    const marks=[...temporal.ticks.map(t=>({x:t.x,label:String(t.year)})),...(temporal.undatedX===null?[]:[{x:temporal.undatedX,label:'Без даты'}])];
+    for(const mark of marks){const el=node('span','map-time-label',mark.label);labelHost.append(el);timeLabels.push({el,point:new THREE.Vector3(mark.x,FLOOR_Y+.04,temporal.axisZ+.45)});}
+  }
   const V=p=>new THREE.Vector3(...p);
   for(const e of graph.edges){
     const a=positions.get(e.a),b=positions.get(e.b);if(!a||!b)continue;
@@ -249,7 +279,7 @@ function rebuildScene(){
   }
   for(const n of graph.nodes){
     const p=positions.get(n.id);if(!p)continue;
-    const mesh=new THREE.Mesh(new THREE.SphereGeometry(.29,20,14),new THREE.MeshStandardMaterial({color:0xb89cd7,roughness:.34,metalness:.12}));
+    const mesh=new THREE.Mesh(new THREE.SphereGeometry(.48,20,14),new THREE.MeshStandardMaterial({color:0xb89cd7,roughness:.34,metalness:.12}));
     mesh.position.set(...p);mesh.userData.id=n.id;objects.add(mesh);
     const b=node('button','map-node-label',n.label);b.type='button';b.title=n.label;b.onclick=()=>selectNode(n.id,true);
     labelHost.append(b);labels.push({id:n.id,button:b,point:V(p),mesh});
@@ -281,6 +311,7 @@ function resize(){
 function resetCamera(){
   yaw=.24;pitch=.38;
   const ps=[...positions.values()];
+  if(temporal&&ps.length)ps.push([temporal.minX-1,FLOOR_Y,temporal.axisZ],[temporal.maxX+1,FLOOR_Y,temporal.axisZ]);
   let radius=3;focus=[0,0,0];
   if(ps.length){
     const xs=ps.map(p=>p[0]),ys=ps.map(p=>p[1]),zs=ps.map(p=>p[2]);
@@ -308,6 +339,14 @@ function animate(){
     if(rect.top<0||rect.bottom>h||occupied.some(r=>rect.left<r.right&&rect.right>r.left&&rect.top<r.bottom&&rect.bottom>r.top))continue;
     occupied.push(rect);l.button.style.left=x+'px';l.button.style.top=y+'px';
     l.button.style.zIndex=l.id===selected?4:2;l.button.style.visibility='visible';
+  }
+  for(const l of timeLabels){
+    const p=l.point.clone().project(camera);l.el.style.visibility='hidden';
+    if(p.z<=-1||p.z>=1||Math.abs(p.x)>=1||Math.abs(p.y)>=1)continue;
+    const bw=l.el.offsetWidth,bh=l.el.offsetHeight,x=(p.x+1)*w/2,y=(1-p.y)*h/2;
+    const rect={left:x-bw/2-2,right:x+bw/2+2,top:y-bh/2-2,bottom:y+bh/2+2};
+    if(rect.left<0||rect.right>w||rect.top<0||rect.bottom>h||occupied.some(r=>rect.left<r.right&&rect.right>r.left&&rect.top<r.bottom&&rect.bottom>r.top))continue;
+    occupied.push(rect);l.el.style.left=x+'px';l.el.style.top=y+'px';l.el.style.visibility='visible';
   }
   });
 }
@@ -346,3 +385,4 @@ by('openMemoryMap').onclick=()=>openMap('memories');
 by('openFamilyMap').onclick=()=>openMap('family');
 by('openDemoMap').onclick=()=>openMap('memories',true);
 by('entryMapButton').onclick=()=>openMap('memories',false,activeEntryId);
+

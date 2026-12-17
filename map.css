@@ -48,3 +48,12 @@
 .reflection-form{display:grid;gap:.5rem}.reflection-form button{justify-self:start}
 
 .reflection-panel [hidden]{display:none!important}
+
+/* The two views share a time axis and selection. */
+.memory-time-links{position:absolute;inset:0;pointer-events:none;overflow:visible}
+.memory-time-links path{fill:none;stroke:#b293cf;stroke-width:1.5;opacity:.35}
+.memory-time-links path.selected{stroke:#a2dfb6;stroke-width:2.5;opacity:.95}
+.memory-time-card{z-index:1}
+.map-time-label{position:absolute;transform:translate(-50%,-50%);pointer-events:none;color:#b9e8c7;font:600 .7rem/1.2 system-ui;white-space:nowrap;text-shadow:0 1px 3px #17141f}
+.memory-time-scroll:focus-visible{outline:2px solid #a2dfb6;outline-offset:2px}
+.memory-time-tick{z-index:1}

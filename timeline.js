@@ -1,53 +1,58 @@
-export function timelineLayout(nodes){
-  const dated=nodes.filter(n=>Number.isInteger(Number(n.year))&&Number(n.year)>=1500&&Number(n.year)<=2100)
-    .sort((a,b)=>Number(a.year)-Number(b.year));
-  const unknown=nodes.filter(n=>!dated.includes(n));
-  const first=dated.length?Number(dated[0].year):null,last=dated.length?Number(dated.at(-1).year):null;
-  const scale=18,card=136,gap=10,pad=22,lanes=[],items=[];
-  function place(n,x){
-    let lane=lanes.findIndex(end=>end+gap<=x);
-    if(lane<0)lane=lanes.length;
-    lanes[lane]=x+card;items.push({node:n,x,lane});
-  }
-  for(const n of dated)place(n,pad+(Number(n.year)-first)*scale);
-  const unknownStart=dated.length?pad+(last-first)*scale+card+gap:pad;
-  unknown.forEach((n,i)=>place(n,unknownStart+i*(card+gap)));
-  const ticks=[];
-  if(first!==null){
-    const step=last-first>150?25:last-first>65?10:last-first>25?5:2;
-    for(let y=Math.ceil(first/step)*step;y<=last;y+=step)ticks.push({year:y,x:pad+(y-first)*scale});
-  }
-  return {items,ticks,width:Math.max(320,...items.map(i=>i.x+card+pad)),height:Math.max(72,42+lanes.length*54),unknownStart:unknown.length?unknownStart:null};
-}
-export function drawTimeline(host,nodes,selected,onSelect){
-  const layout=timelineLayout(nodes);
+// A 2D projection of the very same coordinates used by the 3D map.
+export function drawTimeline(host,model,edges,selected,onSelect){
   host.replaceChildren();
+  if(!model.ordered.length){const p=document.createElement('p');p.className='helper-text';p.textContent='Пока нет воспоминаний для шкалы.';host.append(p);return;}
+  const card=136,pad=80,ratio=25;
+  const left=x=>pad+(x-model.minX)*ratio-card/2;
+  const lanes=[],cards=new Map();
+  for(const item of model.ordered.map(n=>model.items.get(n.id))){
+    const x=left(item.x);
+    let lane=lanes.findIndex(end=>end+8<=x);
+    if(lane<0)lane=lanes.length;
+    lanes[lane]=x+card;cards.set(item.id,{x,y:42+lane*54,item});
+  }
+  const width=Math.max(320,...[...cards.values()].map(c=>c.x+card+18));
+  const height=48+lanes.length*54;
   const inner=document.createElement('div');inner.className='memory-time-inner';
-  inner.style.width=layout.width+'px';inner.style.height=layout.height+'px';
+  inner.style.width=width+'px';inner.style.height=height+'px';
   const axis=document.createElement('div');axis.className='memory-time-axis';inner.append(axis);
-  for(const t of layout.ticks){
-    const tick=document.createElement('span');tick.className='memory-time-tick';tick.style.left=t.x+'px';tick.textContent=t.year;inner.append(tick);
+  for(const t of model.ticks){
+    const tick=document.createElement('span');tick.className='memory-time-tick';
+    tick.style.left=(left(t.x)+card/2)+'px';tick.textContent=t.year;inner.append(tick);
   }
-  if(layout.unknownStart!==null){
-    const label=document.createElement('span');label.className='memory-time-tick';label.style.left=layout.unknownStart+'px';label.textContent='Без даты';inner.append(label);
+  if(model.undatedX!==null){
+    const tick=document.createElement('span');tick.className='memory-time-tick';
+    tick.style.left=(left(model.undatedX)+card/2)+'px';tick.textContent='Без даты';inner.append(tick);
   }
-  for(const {node:n,x,lane} of layout.items){
-    const b=document.createElement('button');b.type='button';b.className='memory-time-card';b.dataset.id=n.id;
-    b.style.left=x+'px';b.style.top=(38+lane*54)+'px';
-    const date=document.createElement('small');date.textContent=n.year?(n.entry?.yearCertainty==='approximate'?'≈ ':'')+n.year:'Без даты';
+  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+  svg.setAttribute('class','memory-time-links');svg.setAttribute('width',width);svg.setAttribute('height',height);svg.setAttribute('aria-hidden','true');
+  for(const edge of edges){
+    const a=cards.get(edge.a),b=cards.get(edge.b);if(!a||!b)continue;
+    const x1=a.x+card/2,x2=b.x+card/2,y1=a.y+23,y2=b.y+23;
+    const path=document.createElementNS(ns,'path');
+    const bend=Math.max(12,Math.min(y1,y2)-Math.min(25,Math.abs(x2-x1)/5));
+    path.setAttribute('d','M '+x1+' '+y1+' Q '+((x1+x2)/2)+' '+bend+' '+x2+' '+y2);
+    path.dataset.a=edge.a;path.dataset.b=edge.b;svg.append(path);
+  }
+  inner.append(svg);
+  for(const [id,{x,y,item}] of cards){
+    const n=item.node,b=document.createElement('button');b.type='button';b.className='memory-time-card';b.dataset.id=id;
+    b.style.left=x+'px';b.style.top=y+'px';
+    const date=document.createElement('small');date.textContent=item.year===null?'Без даты':(n.entry?.yearCertainty==='approximate'?'≈ ':'')+item.year;
     const title=document.createElement('span');title.textContent=(n.entry?.partial?'◌ ':'')+n.label;
     b.append(date,title);b.title=[n.label,n.entry?.periodStart,n.entry?.periodEnd].filter(Boolean).join(' · ');
-    b.onclick=()=>onSelect(n.id);inner.append(b);
+    b.onclick=()=>onSelect(id);inner.append(b);
   }
-  if(!nodes.length){const p=document.createElement('p');p.className='helper-text';p.textContent='Пока нет воспоминаний для шкалы.';host.append(p);return;}
   host.append(inner);highlightTimeline(host,selected,false);
 }
 export function highlightTimeline(host,id,scroll=true){
   for(const b of host.querySelectorAll('.memory-time-card')){
     const on=b.dataset.id===id;b.classList.toggle('selected',on);b.setAttribute('aria-pressed',String(on));
     if(on&&scroll){
-      const left=b.offsetLeft,right=left+b.offsetWidth;
+      const left=b.offsetLeft,right=left+b.offsetWidth,top=b.offsetTop,bottom=top+b.offsetHeight;
       if(left<host.scrollLeft||right>host.scrollLeft+host.clientWidth)host.scrollLeft=Math.max(0,left-12);
+      if(top<host.scrollTop||bottom>host.scrollTop+host.clientHeight)host.scrollTop=Math.max(0,top-8);
     }
   }
+  for(const p of host.querySelectorAll('.memory-time-links path'))p.classList.toggle('selected',p.dataset.a===id||p.dataset.b===id);
 }

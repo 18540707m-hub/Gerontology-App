@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="styles.css?v=15">
   <title>Семейные воспоминания</title>
   <link rel="stylesheet" href="chat.css">
-  <link rel="stylesheet" href="map.css?v=21">
+  <link rel="stylesheet" href="map.css?v=24">
 </head>
 <body>
   <main class="app-shell">
@@ -129,7 +129,7 @@
     </section>
     <section id="mapView" class="view hidden">
       <button class="back-button" id="mapBack">← Назад</button>
-      <div class="page-heading"><h2>Карта в 3D</h2></div>
+      <div class="page-heading"><h2>Карта во времени</h2></div>
       <p id="mapDemoNotice" class="map-notice hidden">Учебный пример. Вера Волкова и её семья вымышлены. Изменения примера не затрагивают ваш архив.</p>
       <div class="map-toolbar">
         <label>Что показать<select id="mapScope" class="text-input"><option value="memories">Воспоминания</option><option value="family">Семейное древо</option></select></label>
@@ -139,7 +139,7 @@
       <div class="map-stage" id="mapStage"><div class="map-canvas" id="mapCanvas"></div><div class="map-labels" id="mapLabels"></div></div>
       <div class="map-zoom"><button class="secondary-button" id="mapZoomIn" aria-label="Приблизить">+</button><button class="secondary-button" id="mapZoomOut" aria-label="Отдалить">−</button><button class="secondary-button" id="mapReset">Вернуть вид</button></div>
       <section id="mapTimelineSection" class="memory-time-section">
-        <h3>Временная шкала</h3><p class="helper-text">Выберите запись на шкале, чтобы выделить её на карте. Прокрутите шкалу в стороны.</p>
+        <h3>Временная шкала</h3><p class="helper-text">Шкала и карта используют одну ось времени. Выберите запись в любом виде — она выделится в обоих. Зелёные линии показывают связи выбранной записи.</p>
         <div id="mapTimeline" class="memory-time-scroll" tabindex="0" aria-label="Временная шкала воспоминаний"></div>
       </section>
       <p class="helper-text">Пол остаётся под картой. Проведите по карте для небольшого поворота и наклона. Выберите воспоминание, чтобы сначала прочитать его. Масштаб меняется двумя пальцами или кнопками.</p>
@@ -153,10 +153,11 @@
     </section>
     <footer class="app-footer">Истории семьи · Личный архив</footer>
   </main>
-  <div id="toast" class="toast" role="status" aria-live="polite"></div><script src="app.js?v=23"></script><script src="family.js?v=19"></script>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div><script src="app.js?v=24"></script><script src="family.js?v=19"></script>
   <script src="chat.js?v=16"></script>
   <script src="partial.js?v=21"></script>
   <script src="reflection.js?v=23"></script>
-  <script type="module" src="map-view.js?v=21"></script>
+  <script type="module" src="map-view.js?v=24"></script>
 </body>
 </html>
+
