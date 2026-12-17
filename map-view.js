@@ -106,7 +106,10 @@ function inspectMemory(id){
     actions.append(addPhoto,input);
     const open=node('button','text-button','Изменить запись');open.type='button';
     open.onclick=()=>{inspector.close();active=false;openEntry(id);};actions.append(open);
+    const partial=node('button','text-button','Дополнить по частям');partial.type='button';
+    partial.onclick=()=>{inspector.close();active=false;window.openPartial?.(id,null,async()=>{await openMap('memories',false,id);inspectMemory(id);});};actions.append(partial);
   }
+  window.MemoryNotes?.mount(inspector,n.entry,demo);
   window.mountReflection(actions,n.entry,demo,{contextEntries:demo?demoMemories:undefined});
   const linked=new Map();
   for(const e of graph.edges.filter(e=>e.a===id||e.b===id)){
@@ -502,3 +505,27 @@ window.tourOpenMemory=async(showLinks=false)=>{
 window.tourOpenSpatial=async()=>{if(inspector.open)inspector.close();await openMap('memories',true,'m1');await changeMode('spatial');};
 window.tourOpenFamily=async()=>{if(inspector.open)inspector.close();await openMap('family',true,'p5');};
 window.tourFinish=()=>{if(inspector.open)inspector.close();active=false;cancelAnimationFrame(frame);showView('homeView');};
+
+// The fictional workshop only changes Vera's example, never the personal archive.
+const winter=demoMemories.find(e=>e.id==='m6');
+const winterBase={...winter,people:[...winter.people],relations:[...winter.relations]};
+function applyWorkshop(stage){
+  const source='vera-workshop';
+  for(const memory of demoMemories)memory.relations=(memory.relations||[]).filter(r=>r.source!==source);
+  Object.assign(winter,winterBase,{people:[...winterBase.people],relations:[...winterBase.relations]});
+  if(stage>=1)Object.assign(winter,{title:'Зимний день',year:1975,text:'Помню только, что зимой 1975 года случилось что-то важное.',partial:true});
+  if(stage>=2)Object.assign(winter,{text:'Кажется, я была у бабушки. Помню её руки и книгу.',people:[{name:'Анна Лебедева'}],place:'Дом бабушки'});
+  if(stage>=3)Object.assign(winter,{title:'Зимнее чтение',text:'Мы с бабушкой сидели у окна. Она читала мне вслух, а потом разрешила оставить книгу у себя. Мне казалось, что мне доверили что-то очень ценное.',partial:false,yearCertainty:'approximate'});
+  if(stage>=4){
+    for(const otherId of ['m2','m16']){
+      const other=demoMemories.find(e=>e.id===otherId);
+      winter.relations.push({to:otherId,type:'same_person',source});
+      other.relations.push({to:winter.id,type:'same_person',source});
+    }
+  }
+}
+applyWorkshop(window.MemoryNotes?.stage()||0);
+window.applyVeraWorkshop=stage=>{
+  applyWorkshop(stage);window.MemoryNotes?.setStage(stage);
+  if(demo&&scope==='memories'){selected='m6';updateGraph();}
+};
