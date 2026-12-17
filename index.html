@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="styles.css?v=15">
   <title>Семейные воспоминания</title>
   <link rel="stylesheet" href="chat.css">
-  <link rel="stylesheet" href="map.css?v=20">
+  <link rel="stylesheet" href="map.css?v=21">
 </head>
 <body>
   <main class="app-shell">
@@ -45,7 +45,7 @@
       <button class="secondary-button family-tree-launch" id="familyTreeButton">Семейное древо и книга</button>
       <button id="resumeDraftButton" class="secondary-button hidden">Продолжить незаконченный черновик</button>
       <details class="settings-card"><summary>Настройки и копия архива</summary><label class="field-label" for="displayName">Как к вам обращаться?</label><input id="displayName" class="text-input" maxlength="60" value="Татьяна Николаевна"><button id="saveNameButton" class="secondary-button">Сохранить имя</button><label class="field-label" for="fontScale">Размер текста</label><select id="fontScale" class="text-input"><option value="normal">Обычный</option><option value="large">Крупный</option><option value="xlarge">Очень крупный</option></select><label class="category-option"><input type="checkbox" id="highContrast"><span>Повышенная контрастность</span></label><div class="tool-grid"><button id="exportButton" class="secondary-button">Скачать резервную копию</button><label class="secondary-button file-button">Восстановить из копии<input id="importFile" type="file" accept="application/json" hidden></label></div><p class="helper-text">Резервная копия хранит тексты, категории, связи, фото, хронологию, аудиозаписи, семейное древо и книгу PDF. Берегите скачанный файл.</p></details>
-      <p class="privacy-note"><span aria-hidden="true">🔒</span> Записи хранятся в этом браузере. При открытии воспоминания его текст и ответы передаются через сервер Джона в OpenAI для вопросов. Аудио и фото для этих вопросов не отправляются. Для переноса скачайте копию в настройках.</p>
+      <p class="privacy-note"><span aria-hidden="true">🔒</span> Записи хранятся в этом браузере. После сохранения нового воспоминания или при выборе «Обсудить с Джоном» текст, ответы и связанные фрагменты передаются через сервер Джона в OpenAI для вопросов. Аудио и фото для этих вопросов не отправляются. Для переноса скачайте копию в настройках.</p>
     </section>
 
     <section id="editorView" class="view hidden">
@@ -111,7 +111,7 @@
     <section id="partialView" class="view hidden">
       <button class="back-button" id="partialBack">← Назад</button>
       <div class="page-heading"><h2 id="partialHeading">Воспоминание по частям</h2></div>
-      <p class="body-copy">Достаточно одной детали. Остальное можно добавить позже. При открытии записи Джон отправит её текст в OpenAI для вопросов.</p>
+      <p class="body-copy">Достаточно одной детали. Остальное можно добавить позже. После сохранения новой записи Джон подготовит вопрос с помощью OpenAI.</p>
       <p class="map-notice hidden" id="partialDemoNotice">Учебный пример меняется только в этой вкладке.</p>
       <form id="partialForm" class="settings-card">
         <label class="field-label" for="partialTitle">Название <span class="optional">Можно пропустить</span></label><input id="partialTitle" class="text-input" maxlength="120">
@@ -153,10 +153,10 @@
     </section>
     <footer class="app-footer">Истории семьи · Личный архив</footer>
   </main>
-  <div id="toast" class="toast" role="status" aria-live="polite"></div><script src="app.js?v=20"></script><script src="family.js?v=19"></script>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div><script src="app.js?v=21"></script><script src="family.js?v=19"></script>
   <script src="chat.js?v=16"></script>
-  <script src="partial.js?v=20"></script>
-  <script src="reflection.js?v=20"></script>
-  <script type="module" src="map-view.js?v=20"></script>
+  <script src="partial.js?v=21"></script>
+  <script src="reflection.js?v=21"></script>
+  <script type="module" src="map-view.js?v=21"></script>
 </body>
 </html>

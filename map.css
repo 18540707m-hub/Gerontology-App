@@ -46,3 +46,5 @@
 .reflection-john{background:#352840;border-left:3px solid #a2dfb6}
 .reflection-answer{background:#282337;border-left:3px solid #aa88c4}
 .reflection-form{display:grid;gap:.5rem}.reflection-form button{justify-self:start}
+
+.reflection-panel [hidden]{display:none!important}

@@ -68,7 +68,7 @@ function inspectMemory(id){
     else window.openPartial(id,null,backToMap);
   };
   inspector.append(add);
-  window.mountReflection(inspector,n.entry,demo);
+  window.mountReflection(inspector,n.entry,demo,{contextEntries:demo?demoMemories:undefined});
   const links=graph.edges.filter(e=>e.a===id||e.b===id);
   if(links.length){
     const detail=node('details','map-inspector-links'),summary=node('summary','','Связи с другими воспоминаниями ('+links.length+')');

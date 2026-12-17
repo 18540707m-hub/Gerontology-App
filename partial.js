@@ -50,7 +50,7 @@
       if(example){Object.assign(example,entry);returnTo?.();toast('Учебное воспоминание обновлено.');return;}
       entry.timelineOrder=old.timelineOrder??(await getAllRecords()).length;
       await saveRecord(entry);await recordCurrentTimeline(old.id?'partial_updated':'partial_added');
-      await refreshHome();if(customReturn)await returnTo(entry);else await openEntry(entry.id);toast('Воспоминание сохранено.');
+      await refreshHome();if(customReturn)await returnTo(entry);else await openEntry(entry.id,{startReflection:!old.id});toast('Воспоминание сохранено.');
     }catch(_){toast('Не удалось сохранить. Проверьте свободное место.');}
   };
 })();
