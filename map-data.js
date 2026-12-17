@@ -27,7 +27,7 @@ const rows = [
   [1972,'Первый урок музыки','Мама показала мне, как найти до на клавишах.','Музыкальная школа',['Ирина Лебедева']],
   [1973,'Поезд с папой','Папа объяснял мне сигналы на станции.','Вокзал',['Николай Волков']],
   [1974,'Школьный двор','Мы с подругой рисовали мелом на асфальте.','Школьный двор',['Лена Соколова']],
-  [1975,'Письмо дедушки','Дед прислал открытку с чертежом моста.','Дом бабушки',['Павел Лебедев']],
+  [1975,'Неясный зимний день','После Нового года, до Рождества случилось что-то важное. Пока помню только это.','',[]],
   [1976,'Концерт','Мама слушала из первого ряда, пока я играла.','Музыкальная школа',['Ирина Лебедева']],
   [1977,'Летняя прогулка','Лена научила меня различать полевые цветы.','Парк',['Лена Соколова']],
   [1978,'Праздничный пирог','Бабушка учила меня замешивать тесто.','Дом бабушки',['Анна Лебедева']],
@@ -43,10 +43,11 @@ const rows = [
   [2001,'Прогулка с дочерью','Даша нашла в парке наш старый цветочный маршрут.','Парк',['Дарья Орлова','Лена Соколова']],
   [2010,'Семейный альбом','Мы с Дашей подписали фотографии для семейного альбома.','Дом Веры',['Дарья Орлова','Ирина Лебедева']]
 ];
-export const demoMemories = rows.map(([year,title,text,place,names],i)=>({id:'m'+(i+1),year,title,text,place,people:names.map(name=>({name})),relations:[]}));
+export const demoMemories = rows.map(([year,title,text,place,names],i)=>({id:'m'+(i+1),year,title,text,place,people:names.map(name=>({name})),relations:[],
+  ...(i===5?{partial:true,yearCertainty:'approximate',periodStart:'После Нового года',periodEnd:'До Рождества'}:{})}));
 
 export function memoryGraph(entries,type){
-  const nodes=entries.map(e=>({id:e.id,label:e.title||String(e.text||'Воспоминание').slice(0,45),year:e.year,detail:e.text||'',entry:e}));
+  const nodes=entries.map(e=>({id:e.id,label:e.title||String(e.text||(e.partial?'Частичное воспоминание':'Воспоминание')).slice(0,45),year:e.year,detail:e.text||'',entry:e}));
   const ids=new Set(nodes.map(n=>n.id)), edges=new Map();
   const add=(a,b,explicit,reason)=>{if(a===b||!ids.has(a)||!ids.has(b))return;const key=[a,b].sort().join('|');const old=edges.get(key);edges.set(key,{a,b,explicit:explicit||old?.explicit||false,reason:reason||old?.reason||''});};
   const keys=entries.map(e=>type==='same_person'?(e.people||[]).map(p=>norm(p.name)).filter(Boolean):[norm(e.place)].filter(Boolean));

@@ -1,4 +1,5 @@
-import {relationNames,demoPeople,demoMemories,memoryGraph,familyGraph,graphPositions} from './map-data.js?v=19';
+import {relationNames,demoPeople,demoMemories,memoryGraph,familyGraph,graphPositions} from './map-data.js?v=20';
+import {drawTimeline,highlightTimeline} from './timeline.js?v=20';
 const by=id=>document.getElementById(id);
 const node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
 const norm=s=>String(s||'').trim().toLocaleLowerCase('ru-RU').replace(/ё/g,'е').replace(/\s+/g,' ');
@@ -22,6 +23,8 @@ function updateGraph(){
   by('mapSubtitle').textContent=scope==='family'?'Линии показывают родителей, детей и партнёров.':'Линии соединяют записи с общим человеком или местом. Указанные вручную связи тоже показаны.';
   by('mapCount').textContent=graph.nodes.length+' узлов · '+graph.edges.length+' связей';
   by('mapDemoNotice').classList.toggle('hidden',!demo);
+  by('mapTimelineSection').classList.toggle('hidden',scope!=='memories');
+  if(scope==='memories')drawTimeline(by('mapTimeline'),graph.nodes,selected,id=>selectNode(id));
   rebuildScene();renderSelection();renderList();resetCamera();
 }
 function renderList(){
@@ -35,6 +38,7 @@ function renderList(){
 function selectNode(id,inspect=false){
   if(!graph.nodes.some(n=>n.id===id))return;
   selected=id;updateColors();renderSelection();
+  if(scope==='memories')highlightTimeline(by('mapTimeline'),id);
   if(inspect&&scope==='memories')inspectMemory(id);
 }
 const inspector=node('dialog','map-inspector');inspector.setAttribute('aria-label','Сведения о воспоминании');
@@ -45,11 +49,26 @@ function inspectMemory(id){
   const close=node('button','text-button','Закрыть');close.type='button';close.onclick=()=>inspector.close();
   inspector.append(close,node('h3','',n.label));
   if(n.year)inspector.append(node('p','helper-text',String(n.year)));
-  inspector.append(node('p','map-detail-text',n.detail||(n.entry?.kind==='audio'?'Голосовое воспоминание.':'Текст не добавлен.')));
+  inspector.append(node('p','map-detail-text',n.detail||(n.entry?.kind==='audio'?'Голосовое воспоминание.':n.entry?.partial?'Пока сохранены отдельные детали.':'Текст не добавлен.')));
+  if(n.entry?.partial)inspector.append(node('p','helper-text','Воспоминание по частям'));
+  const period=[n.entry?.periodStart,n.entry?.periodEnd].filter(Boolean).join(' — ');
+  if(period)inspector.append(node('p','helper-text','Период · '+period));
   if(n.entry?.place)inspector.append(node('p','helper-text','Место · '+n.entry.place));
   const names=(n.entry?.people||[]).map(p=>p.name).filter(Boolean);
   if(names.length)inspector.append(node('p','helper-text','Люди · '+names.join(', ')));
   if(!demo){const open=node('button','secondary-button','Открыть полную запись');open.type='button';open.onclick=()=>{inspector.close();active=false;openEntry(id);};inspector.append(open);}
+  const add=node('button','text-button','Дополнить по частям');add.type='button';
+  add.onclick=()=>{
+    inspector.close();active=false;
+    const backToMap=async()=>{
+      if(!demo)realEntries=await getAllRecords();
+      showView('mapView');active=true;updateGraph();resize();inspectMemory(id);
+    };
+    if(demo)window.openPartial(null,n.entry,backToMap);
+    else window.openPartial(id,null,backToMap);
+  };
+  inspector.append(add);
+  window.mountReflection(inspector,n.entry,demo);
   const links=graph.edges.filter(e=>e.a===id||e.b===id);
   if(links.length){
     const detail=node('details','map-inspector-links'),summary=node('summary','','Связи с другими воспоминаниями ('+links.length+')');
