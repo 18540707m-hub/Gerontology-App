@@ -24,6 +24,7 @@ jobs:
           mkdir -p _site/icons _site/vendor _site/john-video
           cp index.html record.html focus-ui.css tour.js tour.css john-avatar.js john-avatar.css app.js styles.css manifest.webmanifest sw.js chat.js chat.css family.js _site/
           cp john-video/* _site/john-video/
+          cp john-portrait.jpg _site/
           cp icons/* _site/icons/
           cp map-data.js map-view.js map.css timeline.js temporal-model.js partial.js reflection.js media.js composer.js _site/
           cp vendor/three.module.min.js vendor/THREE-LICENSE.txt _site/vendor/
