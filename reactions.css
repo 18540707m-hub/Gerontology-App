@@ -1,0 +1,7 @@
+.memory-comments{margin:1rem 0;padding:.75rem 0;border-top:1px solid #554861}
+.memory-comments h4{margin:.25rem 0 .5rem;color:#c6e5ce}
+.memory-comment{margin:.5rem 0;padding:.65rem .85rem;background:#332b3d;border-left:3px solid #a2dfb6;border-radius:.45rem}
+.memory-comment strong{font-size:.8rem;color:#a2dfb6}
+.memory-comment p{margin:.25rem 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.memory-comment-form:not([hidden]){display:flex;flex-direction:column;gap:.5rem;align-items:flex-start}
+.guide-workshop p{line-height:1.45}
