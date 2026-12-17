@@ -1,5 +1,5 @@
 (() => {
-  const key='family-archive-interactive-introduction-v3';
+  const key='family-archive-interactive-introduction-v4';
   const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e;};
   const introDialog=make('dialog','guide-dialog guide-intro');introDialog.setAttribute('aria-labelledby','guideIntroTitle');
   const panel=make('aside','guide-live hidden');panel.setAttribute('aria-label','Интерактивное обучение');panel.setAttribute('aria-live','polite');
@@ -14,8 +14,7 @@
     const box=make('div','john-media');
     const text=transcripts[clip];
     box.append(make('p','john-transcript',text));
-    const read=action('Прочитать устройством',()=>window.JohnAvatar?.read(text,read),'john-voice-control');
-    box.append(read);return box;
+    return box;
   }
   function intro(){
     if(started)return;
@@ -26,9 +25,11 @@
     controls.append(action('Посмотреть пример Веры',start,'primary-button'),action('Пропустить',finish));introDialog.append(controls);
     if(!introDialog.open)introDialog.showModal();
   }
+  const workshopText='Посмотрим, как Вера по кусочкам вспоминает зимний день. Каждый шаг — отдельная встреча с архивом. Нажимайте дальше, чтобы добавить следующую деталь.';
   const steps=[
     {title:'Откройте воспоминание',text:'Нажмите на любое воспоминание Веры на шкале или в списке под картой.',event:'memory',target:'#mapStage'},
     {title:'Посмотрите связи',text:'В открытой истории нажмите «Связанные воспоминания». Если связей нет, можно пропустить этот шаг.',event:'links',target:'.map-inspector[open]'},
+    {title:'Восстановите воспоминание',text:workshopText,event:'workshop',target:'#mapStage'},
     {title:'Попробуйте 2D',text:'Закройте воспоминание и нажмите «2D» внутри карты, чтобы увидеть временную шкалу.',event:'timeline',target:'#modeTimeline'},
     {title:'Откройте древо Веры',text:'Нажмите «Ещё», затем «Древо Веры». Здесь собраны её родственники и поколения.',event:'family',target:'#mapMore'},
     {title:'Выберите родственника',text:'Нажмите на имя в древе. Откроются сведения об этом человеке.',event:'person',target:'#mapFamily2D'},
@@ -36,12 +37,36 @@
   ];
   function render(index){
     clearHighlight();step=index;const item=steps[index];
-    panel.replaceChildren(make('p','guide-kicker','Джон · Шаг '+(index+1)+' из '+steps.length),make('h2','',item.title),media('step-'+index));
+    panel.replaceChildren(make('p','guide-kicker','Джон · Шаг '+(index+1)+' из '+steps.length),make('h2','',item.title));
+    if(item.event==='workshop'){renderWorkshop(index);return;}
+    panel.append(media(item.event==='timeline'?'step-2':item.event==='family'?'step-3':item.event==='person'?'step-4':item.event===null?'step-5':'step-'+index));
     const controls=make('div','guide-actions');
     if(index===steps.length-1)controls.append(action('На главную',finish,'primary-button'));
     else controls.append(action('Пропустить шаг',()=>render(index+1)),action('Завершить обучение',finish));
     panel.append(controls);
     highlight=document.querySelector(item.target||'.no-guide-target');highlight?.classList.add('guide-highlight');
+  }
+  function renderWorkshop(index){
+    const body=make('div','guide-workshop');panel.append(body);
+    const sessions=[
+      'Вера: «Помню только, что это было зимой 1975 года. Что-то важное».',
+      'Вера: «Кажется, я была у бабушки. Помню её руки и книгу».',
+      'Вера: «Мы сидели у окна. Бабушка читала мне вслух, а потом разрешила оставить книгу у себя».',
+      'Вера: «Теперь понимаю, как этот день связан с книжной полкой и нашими поздними семейными вечерами».'
+    ];
+    const labels=['Первая встреча · год','Вторая встреча · детали','Третья встреча · полная история','Связи · три воспоминания'];
+    let stage=0;window.applyVeraWorkshop?.(0);
+    function paint(){
+      body.replaceChildren(make('p','helper-text',labels[stage]),make('p','',sessions[stage]));
+      if(stage===3)body.append(make('p','helper-text','«Книжная полка» ↔ «Зимнее чтение» ↔ «Семейный вечер». Связи сохранены на учебной карте.'));
+      const controls=make('div','guide-actions');
+      if(stage<3)controls.append(action(stage===2?'Связать три записи':'Добавить следующую деталь',()=>{stage++;window.applyVeraWorkshop?.(stage);paint();},'primary-button'));
+      else controls.append(action('Продолжить',()=>render(index+1),'primary-button'));
+      controls.append(action('Пропустить шаг',()=>render(index+1)));
+      body.append(controls);
+    }
+    paint();
+    clearHighlight();highlight=document.querySelector('#mapStage');highlight?.classList.add('guide-highlight');
   }
   async function start(){
     if(started)return;
@@ -57,7 +82,7 @@
     if(introDialog.open)introDialog.close();clearHighlight();panel.classList.add('hidden');
     if(started)window.tourFinish?.();
     started=false;window.veraGuideActive=false;document.body.classList.remove('guide-active');
-    markSeen();step=-1;window.JohnAvatar?.stop();
+    markSeen();step=-1;
   }
   window.addEventListener('vera:action',e=>{
     if(!started)return;
