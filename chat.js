@@ -35,10 +35,10 @@
   mode.onchange=()=>{if(busy){mode.value=mode.dataset.previous||'free';return;}messages=[];greet();status.textContent='Начат новый разговор в выбранном режиме.';mode.dataset.previous=mode.value;};
   mode.dataset.previous='free';
   const pages = location.hostname.endsWith('.github.io');
-  const defaultEndpoint='https://gerontology-app.12478.workers.dev';
+  const defaultEndpoint='https://family-archive-chat.12478.workers.dev';
   let savedEndpoint='';
   try { savedEndpoint=localStorage.getItem('family-chat-endpoint') || ''; } catch (_) {}
-  try { const u=new URL(savedEndpoint); endpoint.value=u.protocol==='https:' && (u.hostname.endsWith('.workers.dev') || u.hostname.endsWith('.vercel.app')) && u.pathname==='/' && !u.search && !u.hash ? u.origin : defaultEndpoint; }
+  try { const u=new URL(savedEndpoint); endpoint.value=u.origin!=='https://gerontology-app.12478.workers.dev' && u.protocol==='https:' && (u.hostname.endsWith('.workers.dev') || u.hostname.endsWith('.vercel.app')) && u.pathname==='/' && !u.search && !u.hash ? u.origin : defaultEndpoint; }
   catch (_) { endpoint.value=defaultEndpoint; }
   if (!pages) endpoint.placeholder=location.origin;
   function base() {
