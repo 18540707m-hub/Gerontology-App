@@ -1,13 +1,15 @@
 (() => {
   const button = document.createElement('button');
   button.className = 'secondary-button chat-launch';
-  button.textContent = '💬 Помощник дневника';
+  button.textContent = '✧ Разговор с ИИ';
   document.querySelector('#homeView .choice-grid').after(button);
   const dialog = document.createElement('dialog');
   dialog.className = 'family-chat';
   dialog.innerHTML = `
-    <header><h2>Помощник дневника</h2><button type="button" class="chat-close" aria-label="Закрыть">×</button></header>
-    <p class="chat-note">Можно попросить помочь вспомнить события или подобрать вопрос. При отправке помощник получает ваше сообщение и недавние реплики. Записи можно прикрепить отдельно.</p>
+    <header><h2>Разговор с ИИ</h2><button type="button" class="chat-close" aria-label="Закрыть">×</button></header>
+    <p class="chat-note">Можно поговорить о любой теме или провести бережное интервью. При отправке OpenAI получает ваше сообщение и недавние реплики. Записи прикрепляются отдельно.</p>
+    <label class="chat-mode-label">Режим разговора <select class="chat-mode"><option value="free">Свободный разговор</option><option value="interview">Интервью о жизни</option></select></label>
+    <details class="chat-character"><summary>Как общается помощник</summary><p>Как внимательный журналист и биограф. Обращается на «вы», слушает без осуждения, задаёт по одному открытому вопросу в интервью. Уважает паузы и право не отвечать. Не придумывает факты и принимает поправки. В свободном разговоре отвечает на выбранную вами тему без обязательных вопросов.</p></details>
     <details class="chat-settings"><summary>Подключение и код доступа</summary>
       <label>Адрес сервиса Vercel <input class="chat-endpoint" type="url" placeholder="https://название.vercel.app"></label>
       <label>Семейный код доступа <input class="chat-code" type="password" autocomplete="off" placeholder="Код от владельца дневника"></label>
@@ -24,13 +26,16 @@
       <p class="chat-file-name chat-note"></p><button type="button" class="chat-remove-file" hidden>Убрать файл</button>
       <label class="chat-consent" hidden><input type="checkbox"> Разрешаю отправить выбранную запись через Vercel в OpenAI для ответа</label>
     </div>
-    <form><label for="familyChatInput">Ваше сообщение</label><textarea id="familyChatInput" maxlength="2000" rows="3" placeholder="Например, помоги вспомнить школьные годы"></textarea>
+    <form><label for="familyChatInput">Ваше сообщение</label><textarea id="familyChatInput" maxlength="2000" rows="3" placeholder="Например, поговорим о книгах"></textarea>
       <div class="chat-actions"><button type="submit" class="chat-send">Отправить</button><button type="button" class="chat-clear">Новый разговор</button></div>
     </form><p class="chat-status" role="status"></p>`;
   document.body.append(dialog);
   const q = s => dialog.querySelector(s);
   const log=q('.chat-log'), status=q('.chat-status'), input=q('textarea'), code=q('.chat-code'), endpoint=q('.chat-endpoint');
   let messages = [], busy = false, attachment = null;
+  const mode=q('.chat-mode');
+  mode.onchange=()=>{if(busy){mode.value=mode.dataset.previous||'free';return;}messages=[];log.replaceChildren();status.textContent='Начат новый разговор в выбранном режиме.';mode.dataset.previous=mode.value;};
+  mode.dataset.previous='free';
   const pages = location.hostname.endsWith('.github.io');
   try { endpoint.value=localStorage.getItem('family-chat-endpoint') || ''; } catch (_) {}
   if (!pages) endpoint.placeholder=location.origin;
@@ -119,18 +124,18 @@
     let url; try { url=base(); if (!code.value.trim()) throw new Error('Введите семейный код в настройках подключения.'); }
     catch (err) { status.textContent=err.message; q('.chat-settings').open=true; return; }
     const outgoing=[...messages,{role:'user',content:text}].slice(-9);
-    busy=true; q('.chat-send').disabled=true; status.textContent='Помощник отвечает…';
+    busy=true; mode.disabled=true; q('.chat-send').disabled=true; status.textContent='Помощник отвечает…';
     try {
       let media;
       if (attachment) {
         media={mime:attachment.mime,data:await dataBase64(attachment.blob),frames:attachment.mime.startsWith('video/')?await videoFrames(attachment.blob):[]};
       }
-      const response=await fetch(url+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+code.value.trim()},body:JSON.stringify({messages:outgoing,media}),signal:AbortSignal.timeout(60000)});
+      const response=await fetch(url+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+code.value.trim()},body:JSON.stringify({messages:outgoing,media,mode:mode.value}),signal:AbortSignal.timeout(60000)});
       const result=await response.json(); if (!response.ok) throw new Error(result.error || 'Не удалось получить ответ.');
       if (!result.answer) throw new Error('Пустой ответ сервиса.');
       messages=[...outgoing,{role:'assistant',content:result.answer.slice(0,2000)}].slice(-8);
       bubble('user',text+(attachment?' · '+attachment.name:'')); bubble('assistant',result.answer); input.value=''; removeAttachment(); status.textContent=result.mediaNote || '';
     } catch (err) { status.textContent=err.message==='Failed to fetch'?'Сервис недоступен. Проверьте адрес и подключение.':err.message; }
-    finally { busy=false; q('.chat-send').disabled=false; }
+    finally { busy=false; mode.disabled=false; q('.chat-send').disabled=false; }
   };
 })();

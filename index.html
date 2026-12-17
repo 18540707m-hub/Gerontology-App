@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f6f0e6">
+  <meta name="theme-color" content="#1b1721">
   <meta name="description" content="Личный дневник воспоминаний и семейной истории">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/book.svg" type="image/svg+xml">
@@ -14,22 +14,23 @@
 <body>
   <main class="app-shell">
     <header class="topbar">
-      <div class="brand-mark" aria-hidden="true">✿</div>
+      <div class="brand-mark" aria-hidden="true">✧</div>
       <div><p class="eyebrow">СЕМЕЙНЫЙ АРХИВ</p><h1>Дневник воспоминаний</h1></div>
       <button class="icon-button" id="homeButton" aria-label="На главную" title="На главную">⌂</button>
     </header>
 
     <section id="homeView" class="view">
       <div class="welcome-card">
-        <p class="welcome-kicker">Ваше место для историй</p>
+        <p class="welcome-kicker">ЛИЧНЫЙ ДНЕВНИК</p>
         <h2>Здравствуйте,<br><span id="userNameGreeting">Татьяна Николаевна</span>!</h2>
-        <p>Какое воспоминание хочется сохранить сегодня?</p>
+        <p>Здесь бережно хранятся ваши истории.</p>
+        <svg class="botanical" viewBox="0 0 180 210" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M48 201C76 159 96 112 113 29M73 160C50 151 38 132 32 111c25 5 44 22 45 41M87 132c26-1 48-17 63-38-27 2-48 16-59 33M99 99C78 90 70 72 68 53c21 9 34 25 34 40M108 63c22-6 36-20 45-39-23 6-36 21-43 34M113 30c-8-11-7-21-3-29 8 8 10 19 3 29"/><path d="M39 121l35 34m66-53-48 27M74 63l25 33m45-63-33 27" opacity=".55"/><path d="M151 150v15m-7-7h14M37 50v12m-6-6h12M139 76v8m-4-4h8" opacity=".65"/></g></svg>
       </div>
       <div class="choice-grid">
         <button class="choice-card" id="newTextButton"><span class="choice-icon" aria-hidden="true">✎</span><span class="choice-title">Написать</span><span class="choice-note">Записать историю текстом</span></button>
         <button class="choice-card" id="newAudioButton"><span class="choice-icon" aria-hidden="true">🎙</span><span class="choice-title">Рассказать</span><span class="choice-note">Сохранить голосовое воспоминание</span></button>
       </div>
-      <section class="prompt-card" id="questionCard"><p class="eyebrow">ВОПРОС ДЛЯ ВОСПОМИНАНИЯ</p><p id="dailyQuestion"></p><button class="text-button" id="useQuestionButton">Начать с этого вопроса</button><button class="text-button subtle" id="nextQuestionButton">Другой вопрос</button></section>
+
       <section class="section-block"><div class="section-heading"><div><p class="eyebrow">ВАШИ ИСТОРИИ</p><h2>Недавние записи</h2></div><button class="text-button" id="allEntriesButton">Вся хронология</button></div><div id="recentEntries" class="entry-list"></div></section>
       <div class="tool-grid"><button class="secondary-button" id="categoriesButton">Категории воспоминаний</button><button class="secondary-button" id="peopleButton">Люди в историях</button></div>
       <button id="resumeDraftButton" class="secondary-button hidden">Продолжить незаконченный черновик</button>
@@ -40,24 +41,27 @@
     <section id="editorView" class="view hidden">
       <button class="back-button" data-go-home>← На главную</button>
       <div class="page-heading"><p class="eyebrow" id="editorEyebrow">НОВОЕ ВОСПОМИНАНИЕ</p><h2 id="editorTitle">Расскажите свою историю</h2></div>
-      <label class="field-label" for="entryTitle">Как назовём эту запись? <span class="optional">Можно пропустить</span></label><input id="entryTitle" class="text-input" maxlength="120" placeholder="Например: Летние каникулы у бабушки">
+
       <div id="textEditor"><label class="field-label" for="entryText">Ваше воспоминание</label><textarea id="entryText" class="text-area" rows="8" placeholder="Пишите в своём темпе. Можно остановиться и продолжить позже."></textarea></div>
       <div id="audioEditor" class="hidden"><div class="recorder-card"><div class="recording-indicator" id="recordingIndicator"><span></span><span id="recordStatus">Готовы записать?</span></div><div id="recordTimer" class="record-timer" aria-live="polite">00:00</div><div class="record-controls"><button id="recordButton" class="primary-button">Начать запись</button><button id="stopButton" class="secondary-button" disabled>Остановить</button></div><p class="helper-text">Можно остановить запись в любой момент.</p><audio id="audioPreview" class="audio-player hidden" controls></audio></div><label class="field-label" for="audioNote">Можно добавить письменную заметку</label><textarea id="audioNote" class="text-area compact" rows="3" placeholder="Необязательно"></textarea></div>
 
-      <div class="form-section"><h3>Когда это было?</h3><p class="helper-text">Укажите год, если помните. Можно оставить поле пустым или дать примерную оценку.</p><label class="field-label" for="entryYear">Год события</label><input id="entryYear" class="text-input year-input" type="number" inputmode="numeric" min="1850" max="2100" placeholder="Например, 1985"><label class="field-label" for="yearCertainty">Насколько точно вы помните год?</label><select id="yearCertainty" class="text-input"><option value="exact">Точно</option><option value="approximate">Примерно</option><option value="unknown">Не помню</option></select>
-        <label class="field-label" for="contextText">Что происходило вокруг этого времени?</label><textarea id="contextText" class="text-area compact" rows="3" placeholder="Например: где вы жили, чем занимались, что менялось в семье."></textarea>
-        <label class="field-label" for="historicalContext">Какие события того времени могли быть связаны с этим воспоминанием?</label><textarea id="historicalContext" class="text-area compact" rows="3" placeholder="Если вспоминается: события в городе или стране, перемены в работе, учёбе, быту. Можно пропустить."></textarea><p class="helper-text">Запишите только то, что вы сами помните или считаете важным. Справочные сведения можно добавить вручную с указанием источника.</p>
+      <details id="entryDetails" class="settings-card entry-extra hidden"><summary>Дополнительные сведения</summary>
+      <label class="field-label" for="entryTitle">Название записи <span class="optional">Можно пропустить</span></label><input id="entryTitle" class="text-input" maxlength="120" placeholder="Например: Летние каникулы у бабушки">
+      <div class="form-section"><h3>Время и место</h3><p class="helper-text">Укажите год, если помните. Можно оставить поле пустым или дать примерную оценку.</p><label class="field-label" for="entryYear">Год события</label><input id="entryYear" class="text-input year-input" type="number" inputmode="numeric" min="1850" max="2100" placeholder="Например, 1985"><label class="field-label" for="yearCertainty">Насколько точно вы помните год?</label><select id="yearCertainty" class="text-input"><option value="exact">Точно</option><option value="approximate">Примерно</option><option value="unknown">Не помню</option></select>
+        <label class="field-label" for="contextText">Обстановка в то время</label><textarea id="contextText" class="text-area compact" rows="3" placeholder="Например: где вы жили, чем занимались, что менялось в семье."></textarea>
+        <label class="field-label" for="historicalContext">Исторические события</label><textarea id="historicalContext" class="text-area compact" rows="3" placeholder="Если вспоминается: события в городе или стране, перемены в работе, учёбе, быту. Можно пропустить."></textarea><p class="helper-text">Запишите только то, что вы сами помните или считаете важным. Справочные сведения можно добавить вручную с указанием источника.</p>
       </div>
 
-      <div class="form-section"><h3>Кому вы хотели бы посвятить это воспоминание?</h3><p class="helper-text">Можно указать одного или нескольких людей. Например: «Моей маме».</p><div id="dedicationPicker" class="chip-list"></div><label class="field-label" for="dedicationText">Или напишите имя здесь</label><input id="dedicationText" class="text-input" maxlength="120" placeholder="Имя или родственная связь">
+      <div class="form-section"><h3>Посвящение</h3><p class="helper-text">Можно указать одного или нескольких людей. Например: «Моей маме».</p><div id="dedicationPicker" class="chip-list"></div><label class="field-label" for="dedicationText">Или напишите имя здесь</label><input id="dedicationText" class="text-input" maxlength="120" placeholder="Имя или родственная связь">
       </div>
 
-      <div class="form-section"><div class="section-heading"><div><h3>Люди в этой истории</h3><p class="helper-text">Добавьте тех, о ком рассказывается. Это поможет связать воспоминания о них.</p></div><button class="text-button" id="addPersonButton" type="button">+ Добавить человека</button></div><div id="peopleEditor" class="people-editor"></div></div>
+      <div class="form-section"><div class="section-heading"><div><h3>Люди в истории</h3><p class="helper-text">Добавьте тех, о ком рассказывается. Это поможет связать воспоминания о них.</p></div><button class="text-button" id="addPersonButton" type="button">+ Добавить человека</button></div><div id="peopleEditor" class="people-editor"></div></div>
 
-      <div class="form-section"><h3>К каким темам относится история?</h3><p class="helper-text">Выберите одну или несколько категорий. Их можно поменять позже.</p><div id="categoryPicker" class="category-picker"></div><button id="suggestCategoriesButton" class="text-button" type="button">Подобрать темы по тексту</button></div>
+      <div class="form-section"><h3>Темы истории</h3><p class="helper-text">Выберите одну или несколько категорий. Их можно поменять позже.</p><div id="categoryPicker" class="category-picker"></div><button id="suggestCategoriesButton" class="text-button" type="button">Подобрать темы по тексту</button></div>
       <div class="form-section"><label class="field-label" for="entryPlace">Место, если помните</label><input id="entryPlace" class="text-input" maxlength="120" placeholder="Город, деревня, дом или другое место"></div>
       <div class="form-section"><label class="field-label" for="entryImages">Фотографии к воспоминанию <span class="optional">Можно добавить несколько</span></label><input id="entryImages" class="text-input" type="file" accept="image/*" multiple><div id="imagePreview" class="image-preview"></div></div>
-      <button id="saveEntryButton" class="primary-button save-button">Сохранить воспоминание</button><p class="helper-text save-hint">После сохранения вы сможете связать эту историю с другими и изменить её место в хронологии.</p>
+      </details>
+      <button id="saveEntryButton" class="primary-button save-button">Сохранить воспоминание</button><p class="helper-text save-hint">Остальные детали можно добавить после сохранения.</p>
     </section>
 
     <section id="archiveView" class="view hidden">
@@ -65,10 +69,10 @@
     </section>
 
     <section id="entryView" class="view hidden">
-      <button class="back-button" id="backToArchive">← К хронологии</button><article class="story-card"><p class="eyebrow" id="storyDate"></p><h2 id="storyTitle"></h2><p id="storyBody" class="story-text"></p><audio id="storyAudio" class="audio-player hidden" controls></audio><div id="storyImages" class="story-images"></div><div id="storyDetails" class="story-details"></div><div class="form-section"><h3>Связи с другими воспоминаниями</h3><p class="helper-text">Приложение предлагает возможные связи по людям, времени, месту и темам. Оно не решает за вас, что именно вызвало или объясняет воспоминание.</p><div id="coherenceQuestions" class="question-list"></div><label class="field-label" for="relatedEntry">Связать с другой историей</label><select id="relatedEntry" class="text-input"><option value="">Выберите воспоминание</option></select><select id="relationType" class="text-input"><option value="same_person">О том же человеке</option><option value="same_place">О том же месте</option><option value="earlier_than">Произошло раньше</option><option value="later_than">Произошло позже</option><option value="same_period">О том же времени</option><option value="user_linked">Другая связь, которую вы заметили</option></select><button id="addRelationButton" class="secondary-button">Добавить связь</button><div id="existingRelations" class="relation-list"></div></div><div class="story-actions"><button id="editEntryButton" class="secondary-button">Изменить воспоминание</button><button id="printEntryButton" class="secondary-button">Распечатать / сохранить как PDF</button><button id="deleteEntryButton" class="danger-button">Удалить запись</button></div></article>
+      <button class="back-button" id="backToArchive">← К хронологии</button><article class="story-card"><p class="eyebrow" id="storyDate"></p><h2 id="storyTitle"></h2><p id="storyBody" class="story-text"></p><audio id="storyAudio" class="audio-player hidden" controls></audio><div id="storyImages" class="story-images"></div><div id="storyDetails" class="story-details"></div><section id="memoryPrompt" class="memory-prompt hidden" aria-label="Необязательное дополнение"></section><details class="settings-card"><summary>Связи с другими воспоминаниями</summary><p class="helper-text">Вы можете связать эту историю с другой по человеку, месту или времени.</p><label class="field-label" for="relatedEntry">Связать с другой историей</label><select id="relatedEntry" class="text-input"><option value="">Выберите воспоминание</option></select><select id="relationType" class="text-input"><option value="same_person">О том же человеке</option><option value="same_place">О том же месте</option><option value="earlier_than">Произошло раньше</option><option value="later_than">Произошло позже</option><option value="same_period">О том же времени</option><option value="user_linked">Другая связь, которую вы заметили</option></select><button id="addRelationButton" class="secondary-button">Добавить связь</button><div id="existingRelations" class="relation-list"></div></details><div class="story-actions"><button id="editEntryButton" class="secondary-button">Дополнить или изменить</button><button id="printEntryButton" class="secondary-button">Распечатать / сохранить как PDF</button><button id="deleteEntryButton" class="danger-button">Удалить запись</button></div></article>
     </section>
 
-    <section id="categoriesView" class="view hidden"><button class="back-button" data-go-home>← На главную</button><div class="page-heading"><p class="eyebrow">ТЕМЫ И СВЯЗИ</p><h2>Категории воспоминаний</h2></div><p class="body-copy">Категории помогают рассматривать семейную историю с разных сторон. Одна история может относиться сразу к нескольким темам, а переходы между ними открывают новые вопросы.</p><div id="categoryOverview" class="category-overview"></div><div class="model-note"><strong>Как устроены связи.</strong> Внутри приложения воспоминания — это отдельные истории, а связи между ними — например, «тот же человек», «то же место» или «раньше». Общие люди, места и темы помогают находить переходы между категориями. Вопросы предлагают проверить возможную связь, но не выдают догадку за установленный факт.</div><div id="categoryQuestions" class="question-list"></div></section>
+    <section id="categoriesView" class="view hidden"><button class="back-button" data-go-home>← На главную</button><div class="page-heading"><p class="eyebrow">ТЕМЫ И СВЯЗИ</p><h2>Категории воспоминаний</h2></div><p class="body-copy">Категории помогают рассматривать семейную историю с разных сторон. Одна история может относиться сразу к нескольким темам, а переходы между ними открывают новые вопросы.</p><div id="categoryOverview" class="category-overview"></div><div class="model-note"><strong>Как устроены связи.</strong> Внутри приложения воспоминания — это отдельные истории, а связи между ними — например, «тот же человек», «то же место» или «раньше». Общие люди, места и темы помогают находить переходы между категориями. Связи можно указать в самой истории.</div><div id="categoryQuestions" class="question-list hidden"></div></section>
 
     <section id="peopleView" class="view hidden"><button class="back-button" data-go-home>← На главную</button><div class="page-heading"><p class="eyebrow">СЕМЕЙНАЯ ПАМЯТЬ</p><h2>Люди в историях</h2></div><p class="body-copy">Здесь собраны люди, которых вы упоминали. Откройте человека, чтобы увидеть связанные воспоминания и добавить то, что помните о его жизни.</p><div id="peopleOverview" class="people-overview"></div></section>
     <footer class="app-footer">С любовью, для семейной памяти</footer>
