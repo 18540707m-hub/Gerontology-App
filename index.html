@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="styles.css?v=15">
   <title>Семейные воспоминания</title>
   <link rel="stylesheet" href="chat.css">
+  <link rel="stylesheet" href="map.css?v=17">
 </head>
 <body>
   <main class="app-shell">
@@ -38,6 +39,7 @@
     <section id="libraryView" class="view hidden">
       <button class="back-button library-back" data-go-home><span aria-hidden="true">←</span> Назад</button>
       <section class="section-block"><h2 class="chronology-heading"><button class="chronology-launch" id="allEntriesButton">Вся хронология</button></h2><div id="recentEntries" class="entry-list"></div></section>
+      <div class="map-launches"><button class="secondary-button" id="openMemoryMap">Карта воспоминаний · 3D</button><button class="secondary-button" id="openDemoMap">Пример · 20 воспоминаний</button></div>
       <details id="archiveExtras" class="settings-card hidden"><summary>Темы и люди</summary><div class="tool-grid"><button class="secondary-button" id="categoriesButton">Категории</button><button class="secondary-button" id="peopleButton">Люди</button></div></details>
       <button class="secondary-button family-tree-launch" id="familyTreeButton">Семейное древо и книга</button>
       <button id="resumeDraftButton" class="secondary-button hidden">Продолжить незаконченный черновик</button>
@@ -76,7 +78,7 @@
     </section>
 
     <section id="entryView" class="view hidden">
-      <button class="back-button" id="backToArchive">← К хронологии</button><article class="story-card"><p class="eyebrow" id="storyDate"></p><h2 id="storyTitle"></h2><p id="storyBody" class="story-text"></p><audio id="storyAudio" class="audio-player hidden" controls></audio><div id="storyImages" class="story-images"></div><div id="storyDetails" class="story-details"></div><section id="memoryPrompt" class="memory-prompt hidden" aria-label="Необязательное дополнение"></section><details class="settings-card"><summary>Связи с другими воспоминаниями</summary><p class="helper-text">Вы можете связать эту историю с другой по человеку, месту или времени.</p><label class="field-label" for="relatedEntry">Связать с другой историей</label><select id="relatedEntry" class="text-input"><option value="">Выберите воспоминание</option></select><select id="relationType" class="text-input"><option value="same_person">О том же человеке</option><option value="same_place">О том же месте</option><option value="earlier_than">Произошло раньше</option><option value="later_than">Произошло позже</option><option value="same_period">О том же времени</option><option value="user_linked">Другая связь, которую вы заметили</option></select><button id="addRelationButton" class="secondary-button">Добавить связь</button><div id="existingRelations" class="relation-list"></div></details><div class="story-actions"><button id="editEntryButton" class="secondary-button">Дополнить или изменить</button><button id="printEntryButton" class="secondary-button">Распечатать / сохранить как PDF</button><button id="deleteEntryButton" class="danger-button">Удалить запись</button></div></article>
+      <button class="back-button" id="backToArchive">← К хронологии</button><article class="story-card"><p class="eyebrow" id="storyDate"></p><h2 id="storyTitle"></h2><p id="storyBody" class="story-text"></p><audio id="storyAudio" class="audio-player hidden" controls></audio><div id="storyImages" class="story-images"></div><div id="storyDetails" class="story-details"></div><section id="memoryPrompt" class="memory-prompt hidden" aria-label="Необязательное дополнение"></section><details class="settings-card"><summary>Связи с другими воспоминаниями</summary><p class="helper-text">Вы можете связать эту историю с другой по человеку, месту или времени.</p><label class="field-label" for="relatedEntry">Связать с другой историей</label><select id="relatedEntry" class="text-input"><option value="">Выберите воспоминание</option></select><select id="relationType" class="text-input"><option value="same_person">О том же человеке</option><option value="same_place">О том же месте</option><option value="earlier_than">Произошло раньше</option><option value="later_than">Произошло позже</option><option value="same_period">О том же времени</option><option value="user_linked">Другая связь, которую вы заметили</option></select><button id="addRelationButton" class="secondary-button">Добавить связь</button><div id="existingRelations" class="relation-list"></div></details><div class="story-actions"><button class="secondary-button" id="entryMapButton">На карте в 3D</button><button id="editEntryButton" class="secondary-button">Дополнить или изменить</button><button id="printEntryButton" class="secondary-button">Распечатать / сохранить как PDF</button><button id="deleteEntryButton" class="danger-button">Удалить запись</button></div></article>
     </section>
 
     <section id="categoriesView" class="view hidden"><button class="back-button" data-go-home>← На главную</button><div class="page-heading"><p class="eyebrow">ТЕМЫ И СВЯЗИ</p><h2>Категории воспоминаний</h2></div><p class="body-copy">Категории помогают рассматривать семейную историю с разных сторон. Одна история может относиться сразу к нескольким темам, а переходы между ними открывают новые вопросы.</p><div id="categoryOverview" class="category-overview"></div><div class="model-note"><strong>Как устроены связи.</strong> Внутри приложения воспоминания — это отдельные истории, а связи между ними — например, «тот же человек», «то же место» или «раньше». Общие люди, места и темы помогают находить переходы между категориями. Связи можно указать в самой истории.</div><div id="categoryQuestions" class="question-list hidden"></div></section>
@@ -96,6 +98,7 @@
         <fieldset><legend>Супруги и партнёры</legend><div id="relativePartners" class="relative-options"></div></fieldset>
         <div class="prompt-actions"><button class="primary-button" type="submit">Сохранить</button><button class="secondary-button" type="button" id="cancelRelative">Отмена</button><button class="danger-button hidden" type="button" id="deleteRelative">Удалить</button></div>
       </form>
+      <button class="secondary-button" id="openFamilyMap">Открыть древо в 3D</button>
       <div id="familyTree" class="family-tree"></div>
       <section class="settings-card family-book">
         <h3>Книга об истории рода</h3>
@@ -104,9 +107,30 @@
         <div id="bookInfo"></div>
       </section>
     </section>
+    <section id="mapView" class="view hidden">
+      <button class="back-button" id="mapBack">← Назад</button>
+      <div class="page-heading"><h2>Карта в 3D</h2></div>
+      <p id="mapDemoNotice" class="map-notice hidden">Учебный пример. Вера Волкова и её семья вымышлены. Изменения примера не затрагивают ваш архив.</p>
+      <div class="map-toolbar">
+        <label>Что показать<select id="mapScope" class="text-input"><option value="memories">Воспоминания</option><option value="family">Семейное древо</option></select></label>
+        <label id="mapRelationWrap">Тип связи<select id="mapRelation" class="text-input"><option value="same_person">О том же человеке</option><option value="same_place">О том же месте</option></select></label>
+      </div>
+      <p class="helper-text" id="mapSubtitle"></p><p class="helper-text" id="mapCount"></p>
+      <div class="map-stage" id="mapStage"><div class="map-canvas" id="mapCanvas"></div><div class="map-labels" id="mapLabels"></div></div>
+      <div class="map-zoom"><button class="secondary-button" id="mapZoomIn" aria-label="Приблизить">+</button><button class="secondary-button" id="mapZoomOut" aria-label="Отдалить">−</button><button class="secondary-button" id="mapReset">Вернуть вид</button></div>
+      <p class="helper-text">Проведите по карте, чтобы повернуть её. Выберите подпись, чтобы открыть сведения. Масштаб меняется двумя пальцами или кнопками.</p>
+      <section class="map-detail" id="mapDetail" aria-live="polite"></section>
+      <section class="map-connect" id="mapConnect">
+        <h3>Соединить воспоминания</h3><p class="helper-text">Связь сохранится в обеих записях с выбранным выше типом.</p>
+        <div class="map-connect-fields"><label>Первая запись<select id="mapSource" class="text-input"></select></label><label>Вторая запись<select id="mapTarget" class="text-input"></select></label></div>
+        <button class="secondary-button" id="mapAdd">Добавить связь</button><p class="helper-text" id="mapStatus" role="status"></p>
+      </section>
+      <details class="settings-card"><summary>Список узлов</summary><div id="mapList" class="map-list"></div></details>
+    </section>
     <footer class="app-footer">Истории семьи · Личный архив</footer>
   </main>
-  <div id="toast" class="toast" role="status" aria-live="polite"></div><script src="app.js?v=16"></script><script src="family.js"></script>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div><script src="app.js?v=17"></script><script src="family.js"></script>
   <script src="chat.js?v=16"></script>
+  <script type="module" src="map-view.js?v=17"></script>
 </body>
 </html>

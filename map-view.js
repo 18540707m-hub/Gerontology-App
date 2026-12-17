@@ -1,0 +1,227 @@
+import {relationNames,demoPeople,demoMemories,memoryGraph,familyGraph,graphPositions} from './map-data.js';
+const by=id=>document.getElementById(id);
+const node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
+const norm=s=>String(s||'').trim().toLocaleLowerCase('ru-RU').replace(/ё/g,'е').replace(/\s+/g,' ');
+let demo=false,scope='memories',relation='same_person',selected=null,back='libraryView',graph={nodes:[],edges:[]};
+let THREE,renderer,scene,camera,objects,positions=new Map(),labels=[],frame=0,observer;
+let yaw=.45,pitch=.32,distance=15,fitDistance=15,active=false,dragged=false;
+let pointers=new Map(),pinch=0,realEntries=[],realPeople=[],loading=0;
+const stage=by('mapStage'),canvasHost=by('mapCanvas'),labelHost=by('mapLabels');
+function options(select,items,chosen){
+  select.replaceChildren(...items.map(([value,label])=>{const o=node('option','',label);o.value=value;return o;}));
+  if(chosen!=null&&items.some(([value])=>value===chosen))select.value=chosen;
+}
+function updateGraph(){
+  const entries=demo?demoMemories:realEntries,people=demo?demoPeople:realPeople;
+  graph=scope==='family'?familyGraph(people):memoryGraph(entries,relation);
+  if(!graph.nodes.some(n=>n.id===selected))selected=graph.nodes[0]?.id||null;
+  positions=graphPositions(graph,scope==='family');
+  by('mapRelationWrap').classList.toggle('hidden',scope==='family');
+  by('mapConnect').classList.toggle('hidden',scope==='family'||graph.nodes.length<2);
+  by('mapSubtitle').textContent=scope==='family'?'Линии показывают родителей, детей и партнёров.':'Линии соединяют записи с общим человеком или местом. Указанные вручную связи тоже показаны.';
+  by('mapCount').textContent=graph.nodes.length+' узлов · '+graph.edges.length+' связей';
+  by('mapDemoNotice').classList.toggle('hidden',!demo);
+  rebuildScene();renderSelection();renderList();resetCamera();
+}
+function renderList(){
+  const list=by('mapList');list.replaceChildren();
+  for(const n of graph.nodes){
+    const b=node('button','map-list-item',n.label+(n.year?' · '+n.year:''));b.type='button';
+    b.onclick=()=>selectNode(n.id);list.append(b);
+  }
+  if(!graph.nodes.length)list.append(node('p','helper-text','Пока нет записей для этой карты.'));
+}
+function selectNode(id){
+  if(!graph.nodes.some(n=>n.id===id))return;
+  selected=id;updateColors();renderSelection();
+}
+function renderSelection(){
+  const box=by('mapDetail');box.replaceChildren();
+  const n=graph.nodes.find(x=>x.id===selected);
+  if(n){
+    box.append(node('h3','',n.label));
+    if(n.year)box.append(node('p','helper-text',String(n.year)));
+    if(n.detail)box.append(node('p','map-detail-text',n.detail));
+    const links=graph.edges.filter(e=>e.a===n.id||e.b===n.id);
+    if(links.length){
+      const ul=node('div','map-linked');
+      for(const e of links){const other=graph.nodes.find(x=>x.id===(e.a===n.id?e.b:e.a));if(!other)continue;
+        const b=node('button','map-list-item',other.label+' · '+e.reason);b.type='button';b.onclick=()=>selectNode(other.id);ul.append(b);}
+      box.append(ul);
+    }
+    if(scope==='memories'&&!demo){
+      const b=node('button','secondary-button','Открыть воспоминание');b.type='button';b.onclick=()=>openEntry(n.id);box.append(b);
+    }
+    if(scope==='family'){
+      const entries=(demo?demoMemories:realEntries).filter(e=>(e.people||[]).some(p=>norm(p.name)===norm(n.label)));
+      if(entries.length){
+        const b=node('button','secondary-button','Показать связанные воспоминания ('+entries.length+')');b.type='button';
+        b.onclick=()=>{scope='memories';relation='same_person';selected=entries[0].id;by('mapScope').value=scope;by('mapRelation').value=relation;updateGraph();};box.append(b);
+      }
+    }
+  }else box.append(node('p','helper-text','Выберите узел на карте или в списке.'));
+  const source=by('mapSource'),target=by('mapTarget'),old=target.value;
+  options(source,graph.nodes.map(n=>[n.id,n.label]),selected);
+  options(target,graph.nodes.filter(n=>n.id!==selected).map(n=>[n.id,n.label]),old);
+}
+async function addLink(){
+  const from=by('mapSource').value,to=by('mapTarget').value;
+  if(!from||!to||from===to)return;
+  const link=(a,b)=>{a.relations=a.relations||[];if(!a.relations.some(r=>r.to===b&&r.type===relation))a.relations.push({to:b,type:relation,createdAt:Date.now()});};
+  try{
+    if(demo){link(demoMemories.find(e=>e.id===from),to);link(demoMemories.find(e=>e.id===to),from);}
+    else{
+      const [a,b]=await Promise.all([getRecord(from),getRecord(to)]);if(!a||!b)throw Error('missing');
+      link(a,to);link(b,from);await Promise.all([saveRecord(a),saveRecord(b)]);
+      realEntries=await getAllRecords();
+    }
+    selected=from;updateGraph();by('mapStatus').textContent='Связь добавлена.';
+  }catch(_){by('mapStatus').textContent='Не удалось сохранить связь.';}
+}
+async function openMap(which='memories',isDemo=false,focus=null){
+  back=views.find(v=>!$(v).classList.contains('hidden'))||'libraryView';
+  if(back==='mapView')back='libraryView';
+  demo=isDemo;scope=which;relation='same_person';selected=focus;
+  const token=++loading;
+  try{
+    if(!demo){[realEntries]=await Promise.all([getAllRecords()]);realPeople=(await getSetting('familyPeople'))?.value||[];}
+    if(token!==loading)return;
+    by('mapScope').value=scope;by('mapRelation').value=relation;by('mapStatus').textContent='';
+    showView('mapView');active=true;updateGraph();await init3D();
+  }catch(_){by('mapStatus').textContent='Не удалось прочитать архив.';}
+}
+function closeMap(){active=false;cancelAnimationFrame(frame);showView(back);}
+async function init3D(){
+  if(renderer){resize();animate();return;}
+  try{
+    THREE=await import('./vendor/three.module.min.js');
+    if(!active)return;
+    renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+    canvasHost.replaceChildren(renderer.domElement);
+    scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(45,1,.1,10000);
+    scene.add(new THREE.AmbientLight(0xffffff,1.7));
+    const light=new THREE.DirectionalLight(0xe5d5ff,2.2);light.position.set(4,8,6);scene.add(light);
+    objects=new THREE.Group();scene.add(objects);
+    rebuildScene();resize();resetCamera();
+    observer=new ResizeObserver(resize);observer.observe(stage);
+    bindGestures(renderer.domElement);animate();
+  }catch(_){
+    canvasHost.replaceChildren(node('p','map-fallback','3D недоступно в этом браузере. Выберите узел в списке ниже.'));
+    labelHost.replaceChildren();
+  }
+}
+function disposeGroup(){
+  if(!objects)return;
+  objects.traverse(o=>{o.geometry?.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});
+  objects.clear();
+}
+function rebuildScene(){
+  labelHost.replaceChildren();labels=[];
+  if(!objects)return;
+  disposeGroup();
+  const V=p=>new THREE.Vector3(...p);
+  for(const e of graph.edges){
+    const a=positions.get(e.a),b=positions.get(e.b);if(!a||!b)continue;
+    const geo=new THREE.BufferGeometry().setFromPoints([V(a),V(b)]);
+    const line=new THREE.Line(geo,new THREE.LineBasicMaterial({color:e.kind==='partner'?0x9fcbad:0x9b80b7,transparent:true,opacity:.66}));
+    line.userData.edge=e;objects.add(line);
+  }
+  for(const n of graph.nodes){
+    const p=positions.get(n.id);if(!p)continue;
+    const mesh=new THREE.Mesh(new THREE.SphereGeometry(.29,20,14),new THREE.MeshStandardMaterial({color:0xb89cd7,roughness:.34,metalness:.12}));
+    mesh.position.set(...p);mesh.userData.id=n.id;objects.add(mesh);
+    const b=node('button','map-node-label',n.label);b.type='button';b.title=n.label;b.onclick=()=>selectNode(n.id);
+    labelHost.append(b);labels.push({id:n.id,button:b,point:V(p),mesh});
+  }
+  updateColors();
+}
+function updateColors(){
+  const adjacent=new Set([selected]);
+  for(const e of graph.edges)if(e.a===selected||e.b===selected){adjacent.add(e.a);adjacent.add(e.b);}
+  for(const l of labels){
+    const on=l.id===selected;
+    l.mesh.material.color.setHex(on?0xa2dfb6:0xb89cd7);l.mesh.scale.setScalar(on?1.45:1);
+    l.button.classList.toggle('selected',on);l.button.classList.toggle('nearby',adjacent.has(l.id));
+  }
+  for(const obj of objects?.children||[]){
+    const e=obj.userData.edge;if(!e)continue;
+    const on=e.a===selected||e.b===selected;
+    obj.material.color.setHex(on?0xa2dfb6:e.kind==='partner'?0x9fcbad:0x9b80b7);
+    obj.material.opacity=on ? .95 : .42;
+  }
+  animate();
+}
+function resize(){
+  if(!renderer||!camera||!active)return;
+  const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
+  renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();
+  animate();
+}
+function resetCamera(){
+  yaw=.45;pitch=.32;
+  const ps=[...positions.values()];
+  let radius=3;
+  if(ps.length){
+    const xs=ps.map(p=>p[0]),ys=ps.map(p=>p[1]),zs=ps.map(p=>p[2]);
+    radius=Math.max(3,Math.hypot(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys),Math.max(...zs)-Math.min(...zs))/2);
+  }
+  fitDistance=Math.max(9,radius*2.9/(Math.min(1,stage.clientWidth/Math.max(1,stage.clientHeight))||1));distance=fitDistance;
+  animate();
+}
+function animate(){
+  cancelAnimationFrame(frame);if(!active||!renderer||!camera)return;
+  frame=requestAnimationFrame(()=>{
+  camera.position.set(distance*Math.cos(pitch)*Math.sin(yaw),distance*Math.sin(pitch),distance*Math.cos(pitch)*Math.cos(yaw));
+  camera.lookAt(0,0,0);camera.updateMatrixWorld();
+  renderer.render(scene,camera);
+  const w=stage.clientWidth,h=stage.clientHeight,occupied=[];
+  const ordered=[...labels].sort((a,b)=>priority(b)-priority(a));
+  function priority(l){return l.id===selected?2:l.button.classList.contains('nearby')?1:0;}
+  for(const l of ordered){
+    const p=l.point.clone().project(camera),visible=p.z>-1&&p.z<1&&Math.abs(p.x)<1&&Math.abs(p.y)<1;
+    l.button.style.visibility='hidden';if(!visible)continue;
+    const bw=l.button.offsetWidth,bh=l.button.offsetHeight;
+    const x=Math.max(bw/2+2,Math.min(w-bw/2-2,(p.x+1)*w/2)),y=(-p.y+1)*h/2-12;
+    const rect={left:x-bw/2-3,right:x+bw/2+3,top:y-bh-3,bottom:y+3};
+    if(rect.top<0||rect.bottom>h||occupied.some(r=>rect.left<r.right&&rect.right>r.left&&rect.top<r.bottom&&rect.bottom>r.top))continue;
+    occupied.push(rect);l.button.style.left=x+'px';l.button.style.top=y+'px';
+    l.button.style.zIndex=l.id===selected?4:2;l.button.style.visibility='visible';
+  }
+  });
+}
+function zoom(factor){distance=Math.max(3,Math.min(fitDistance*5,distance*factor));animate();}
+function bindGestures(canvas){
+  let tap=null;
+  const ray=new THREE.Raycaster();
+  canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY]);pinch=0;tap=pointers.size===1?[e.clientX,e.clientY]:null;});
+  const end=e=>{
+    if(e.type==='pointerup'&&tap&&Math.hypot(e.clientX-tap[0],e.clientY-tap[1])<6){
+      const r=canvas.getBoundingClientRect(),v=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
+      ray.setFromCamera(v,camera);
+      const hit=ray.intersectObjects(labels.map(l=>l.mesh),false)[0];if(hit)selectNode(hit.object.userData.id);
+    }
+    pointers.delete(e.pointerId);pinch=0;tap=null;
+  };
+  canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);
+  canvas.addEventListener('pointermove',e=>{
+    const old=pointers.get(e.pointerId);if(!old)return;
+    if(tap&&Math.hypot(e.clientX-tap[0],e.clientY-tap[1])>=6)tap=null;
+    pointers.set(e.pointerId,[e.clientX,e.clientY]);
+    if(pointers.size>1){
+      const [a,b]=[...pointers.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);
+      if(pinch&&d)zoom(pinch/d);pinch=d;
+    }else{yaw-=(e.clientX-old[0])*.008;pitch=Math.max(-1.25,Math.min(1.25,pitch+(e.clientY-old[1])*.008));animate();}
+  });
+  canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.001));},{passive:false});
+}
+by('mapBack').onclick=closeMap;
+by('mapScope').onchange=e=>{scope=e.target.value;selected=null;by('mapStatus').textContent='';updateGraph();};
+by('mapRelation').onchange=e=>{relation=e.target.value;by('mapStatus').textContent='';updateGraph();};
+by('mapAdd').onclick=addLink;
+by('mapSource').onchange=e=>selectNode(e.target.value);
+by('mapZoomIn').onclick=()=>zoom(.8);by('mapZoomOut').onclick=()=>zoom(1.25);by('mapReset').onclick=resetCamera;
+by('openMemoryMap').onclick=()=>openMap('memories');
+by('openFamilyMap').onclick=()=>openMap('family');
+by('openDemoMap').onclick=()=>openMap('memories',true);
+by('entryMapButton').onclick=()=>openMap('memories',false,activeEntryId);

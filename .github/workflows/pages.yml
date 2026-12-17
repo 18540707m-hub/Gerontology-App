@@ -21,9 +21,11 @@ jobs:
       - uses: actions/configure-pages@v5
       - name: Prepare static site
         run: |
-          mkdir -p _site/icons
+          mkdir -p _site/icons _site/vendor
           cp index.html app.js styles.css manifest.webmanifest sw.js chat.js chat.css family.js _site/
           cp icons/* _site/icons/
+          cp map-data.js map-view.js map.css _site/
+          cp vendor/three.module.min.js vendor/THREE-LICENSE.txt _site/vendor/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
