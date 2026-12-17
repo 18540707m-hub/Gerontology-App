@@ -1,13 +1,25 @@
 export const relationNames = {same_person:'О том же человеке',same_place:'О том же месте'};
 const norm = s => String(s||'').trim().toLocaleLowerCase('ru-RU').replace(/ё/g,'е').replace(/\s+/g,' ');
 export const demoPeople = [
-  {id:'p1',name:'Анна Лебедева',years:'1918–1994',story:'Работала библиотекарем.',parents:[],partners:['p2']},
-  {id:'p2',name:'Павел Лебедев',years:'1916–1987',story:'Был инженером.',parents:[],partners:['p1']},
+  {id:'p1',name:'Анна Лебедева',years:'1918–1994',story:'Работала библиотекарем.',parents:['p8','p9'],partners:['p2']},
+  {id:'p2',name:'Павел Лебедев',years:'1916–1987',story:'Был инженером.',parents:['p14','p15'],partners:['p1']},
   {id:'p3',name:'Ирина Лебедева',years:'1942–2018',story:'Преподавала музыку.',parents:['p1','p2'],partners:['p4']},
-  {id:'p4',name:'Николай Волков',years:'1940–2010',story:'Работал на железной дороге.',parents:[],partners:['p3']},
+  {id:'p4',name:'Николай Волков',years:'1940–2010',story:'Работал на железной дороге.',parents:['p16','p17'],partners:['p3']},
   {id:'p5',name:'Вера Волкова',years:'1965–',story:'Рассказчица учебных воспоминаний.',parents:['p3','p4'],partners:['p6']},
-  {id:'p6',name:'Михаил Орлов',years:'1963–',story:'Преподавал физику.',parents:[],partners:['p5']},
-  {id:'p7',name:'Дарья Орлова',years:'1990–',story:'Дочь Веры и Михаила.',parents:['p5','p6'],partners:[]}
+  {id:'p6',name:'Михаил Орлов',years:'1963–',story:'Преподавал физику.',parents:['p18','p19'],partners:['p5']},
+  {id:'p7',name:'Дарья Орлова',years:'1990–',story:'Дочь Веры и Михаила.',parents:['p5','p6'],partners:[]},
+  {id:'p8',name:'Мария Белова',years:'1875–1952',parents:['p10','p11'],partners:['p9']},
+  {id:'p9',name:'Иван Белов',years:'1872–1941',parents:[],partners:['p8']},
+  {id:'p10',name:'Алексей Крылов',years:'1848–1920',parents:['p12','p13'],partners:['p11']},
+  {id:'p11',name:'Вера Крылова',years:'1851–1926',parents:[],partners:['p10']},
+  {id:'p12',name:'Сергей Крылов',years:'1818–1891',parents:[],partners:['p13']},
+  {id:'p13',name:'Елена Крылова',years:'1823–1901',parents:[],partners:['p12']},
+  {id:'p14',name:'Пётр Лебедев',years:'1888–1957',parents:[],partners:['p15']},
+  {id:'p15',name:'Ольга Лебедева',years:'1891–1960',parents:[],partners:['p14']},
+  {id:'p16',name:'Степан Волков',years:'1910–1976',parents:[],partners:['p17']},
+  {id:'p17',name:'Нина Волкова',years:'1914–1981',parents:[],partners:['p16']},
+  {id:'p18',name:'Фёдор Орлов',years:'1936–2004',parents:[],partners:['p19']},
+  {id:'p19',name:'Лидия Орлова',years:'1939–2011',parents:[],partners:['p18']}
 ];
 const rows = [
   [1970,'Первый снег','Впервые увидела снег из окна бабушкиной кухни.','Дом бабушки',['Анна Лебедева']],
@@ -47,32 +59,53 @@ export function memoryGraph(entries,type){
   return {nodes,edges:[...edges.values()]};
 }
 export function familyGraph(people){
-  const byId=new Map(people.map(p=>[p.id,p])),memo=new Map();
-  function depth(id,seen=new Set()){
-    if(memo.has(id))return memo.get(id);if(seen.has(id))return 0;
-    const next=new Set(seen);next.add(id);
-    const parents=(byId.get(id)?.parents||[]).filter(p=>byId.has(p));
-    const d=parents.length?1+Math.max(...parents.map(p=>depth(p,next))):0;memo.set(id,d);return d;
-  }
-  const nodes=people.map(p=>({id:p.id,label:p.name,year:p.years,detail:p.story||'',level:depth(p.id),person:p}));
-  const nodeById=new Map(nodes.map(n=>[n.id,n]));
-  for(const p of people)if(!(p.parents||[]).some(id=>byId.has(id))){
-    const partnerLevels=people.filter(o=>(p.partners||[]).includes(o.id)||(o.partners||[]).includes(p.id))
-      .map(o=>nodeById.get(o.id).level);
-    if(partnerLevels.length)nodeById.get(p.id).level=Math.max(0,...partnerLevels);
-  }
+  const byId=new Map(people.map(p=>[p.id,p]));
   const edges=[],pairs=new Set();
   for(const p of people){
     for(const id of p.parents||[])if(byId.has(id))edges.push({a:id,b:p.id,reason:'Родитель и ребёнок',kind:'parent'});
     for(const id of p.partners||[])if(byId.has(id)){const key=[p.id,id].sort().join('|');if(!pairs.has(key)){pairs.add(key);edges.push({a:p.id,b:id,reason:'Партнёры',kind:'partner'});}}
   }
+  // Follow parent and partner links in both directions to align generations.
+  const neighbors=new Map(people.map(p=>[p.id,[]])),levels=new Map();
+  for(const e of edges){
+    const step=e.kind==='parent'?1:0;
+    neighbors.get(e.a).push([e.b,step]);neighbors.get(e.b).push([e.a,-step]);
+  }
+  for(const p of people){
+    if(levels.has(p.id))continue;
+    const queue=[p.id],component=[];levels.set(p.id,0);
+    for(let i=0;i<queue.length;i++){
+      const id=queue[i];component.push(id);
+      for(const [other,step] of neighbors.get(id))if(!levels.has(other)){
+        levels.set(other,levels.get(id)+step);queue.push(other);
+      }
+    }
+    const min=Math.min(...component.map(id=>levels.get(id)));
+    for(const id of component)levels.set(id,levels.get(id)-min);
+  }
+  const nodes=people.map(p=>({id:p.id,label:p.name,year:p.years,detail:p.story||'',level:levels.get(p.id),person:p}));
   return {nodes,edges};
 }
 export function graphPositions(graph,family=false){
   const pos=new Map(),groups=[];
   if(family){
     for(const n of graph.nodes){if(!groups[n.level])groups[n.level]=[];groups[n.level].push(n);}
-    groups.forEach((g,l)=>g.forEach((n,i)=>pos.set(n.id,[(i-(g.length-1)/2)*3,(groups.length-1)*1.7-l*3.4,0])));
+    for(let l=groups.length-1;l>=0;l--){
+      const g=groups[l]||[];
+      const score=n=>{
+        const children=graph.edges.filter(e=>e.kind==='parent'&&e.a===n.id).map(e=>pos.get(e.b)?.[0]).filter(x=>x!==undefined);
+        return children.length?children.reduce((a,b)=>a+b,0)/children.length:0;
+      };
+      g.sort((a,b)=>score(a)-score(b));
+      // Keep recorded partners next to each other on the same generation.
+      const ordered=[],used=new Set();
+      for(const n of g){if(used.has(n.id))continue;ordered.push(n);used.add(n.id);
+        const pair=graph.edges.find(e=>e.kind==='partner'&&(e.a===n.id||e.b===n.id));
+        const partner=pair&&g.find(x=>x.id===(pair.a===n.id?pair.b:pair.a));
+        if(partner&&!used.has(partner.id)){ordered.push(partner);used.add(partner.id);}
+      }
+      ordered.forEach((n,i)=>pos.set(n.id,[(i-(ordered.length-1)/2)*3,(groups.length-1-l)*3.4+.4,0]));
+    }
   }else{
     const parent=new Map(graph.nodes.map(n=>[n.id,n.id]));
     const find=id=>{while(parent.get(id)!==id)id=parent.get(id);return id;};

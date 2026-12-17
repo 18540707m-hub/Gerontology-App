@@ -1,6 +1,6 @@
 (() => {
   const el=id=>document.getElementById(id);
-  let people=[], editing=null, bookUrl=null;
+  let people=[], editing=null, parentOf=null, bookUrl=null;
   const make=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
   async function load(){
     people=(await getSetting('familyPeople'))?.value||[];
@@ -33,6 +33,7 @@
         if(parents.length)card.append(make('p','family-relation','Родители · '+parents.join(', ')));
         if(partners.length)card.append(make('p','family-relation','Партнёры · '+partners.join(', ')));
         const edit=make('button','text-button','Изменить');edit.type='button';edit.onclick=()=>editPerson(p.id);card.append(edit);
+        const parent=make('button','text-button','+ Добавить родителя');parent.type='button';parent.onclick=()=>editPerson(null,p.id);card.append(parent);
         cards.append(card);
       }
       group.append(cards);root.append(group);
@@ -48,16 +49,17 @@
       label.append(check,document.createTextNode(p.name));container.append(label);
     }
   }
-  function editPerson(id=null){
+  function editPerson(id=null,childId=null){
     const p=people.find(x=>x.id===id);
-    editing=p?.id||null;el('relativeHeading').textContent=p?'Изменить сведения':'Новый родственник';
+    parentOf=childId;editing=p?.id||null;
+    el('relativeHeading').textContent=childId?'Родитель · '+(people.find(x=>x.id===childId)?.name||''):p?'Изменить сведения':'Новый родственник';
     el('relativeName').value=p?.name||'';el('relativeYears').value=p?.years||'';el('relativeStory').value=p?.story||'';
     const partners=people.filter(o=>(p?.partners||[]).includes(o.id)||(o.partners||[]).includes(id)).map(o=>o.id);
     options(el('relativeParents'),p?.parents||[],id);options(el('relativePartners'),partners,id);
     el('deleteRelative').classList.toggle('hidden',!p);el('relativeForm').classList.remove('hidden');
     el('relativeName').focus();el('relativeForm').scrollIntoView({behavior:'smooth',block:'start'});
   }
-  function close(){editing=null;el('relativeForm').classList.add('hidden');}
+  function close(){editing=null;parentOf=null;el('relativeForm').classList.add('hidden');}
   const checked=id=>[...el(id).querySelectorAll('input:checked')].map(x=>x.value);
   function cyclic(list){
     const map=new Map(list.map(p=>[p.id,p]));
@@ -72,6 +74,7 @@
     const id=editing||makeId(),parents=checked('relativeParents'),partners=checked('relativePartners');
     const person={id,name,years:el('relativeYears').value.trim(),story:el('relativeStory').value.trim(),parents,partners};
     const next=people.filter(p=>p.id!==id).map(p=>({...p,partners:[...(p.partners||[]).filter(x=>x!==id),...(partners.includes(p.id)?[id]:[])]}));
+    if(parentOf){const child=next.find(p=>p.id===parentOf);if(!child)return;child.parents=[...new Set([...(child.parents||[]),id])];}
     next.push(person);if(cyclic(next)){toast('Эти связи создают замкнутую цепочку родителей. Проверьте поколения.');return;}
     try{await saveSetting('familyPeople',next);people=next;close();render();toast('Сведения сохранены.');}catch(_){toast('Не удалось сохранить сведения.');}
   };
@@ -104,6 +107,7 @@
   el('familyTreeButton').onclick=async()=>{close();await load();showView('familyView');};
   el('addRelative').onclick=()=>editPerson();
   el('cancelRelative').onclick=close;
+  window.addFamilyParent=async childId=>{close();await load();showView('familyView');editPerson(null,childId);};
 })();
 async function exportFamilyBook(){
   const book=(await getSetting('familyBook'))?.value;

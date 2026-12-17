@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="styles.css?v=15">
   <title>Семейные воспоминания</title>
   <link rel="stylesheet" href="chat.css">
-  <link rel="stylesheet" href="map.css?v=17">
+  <link rel="stylesheet" href="map.css?v=19">
 </head>
 <body>
   <main class="app-shell">
@@ -87,7 +87,7 @@
     <section id="familyView" class="view hidden">
       <button class="back-button" data-go-home>← На главную</button>
       <div class="page-heading"><p class="eyebrow">РОД И ИСТОРИЯ</p><h2>Семейное древо</h2></div>
-      <p class="body-copy">Добавляйте родственников, их истории и связи между поколениями.</p>
+      <p class="body-copy">Добавляйте родственников и их родителей, чтобы продолжать древо в прошлое. У каждого человека можно сохранить историю.</p>
       <button class="primary-button" id="addRelative">+ Добавить родственника</button>
       <form id="relativeForm" class="settings-card hidden">
         <h3 id="relativeHeading">Новый родственник</h3>
@@ -118,7 +118,7 @@
       <p class="helper-text" id="mapSubtitle"></p><p class="helper-text" id="mapCount"></p>
       <div class="map-stage" id="mapStage"><div class="map-canvas" id="mapCanvas"></div><div class="map-labels" id="mapLabels"></div></div>
       <div class="map-zoom"><button class="secondary-button" id="mapZoomIn" aria-label="Приблизить">+</button><button class="secondary-button" id="mapZoomOut" aria-label="Отдалить">−</button><button class="secondary-button" id="mapReset">Вернуть вид</button></div>
-      <p class="helper-text">Проведите по карте, чтобы повернуть её. Выберите подпись, чтобы открыть сведения. Масштаб меняется двумя пальцами или кнопками.</p>
+      <p class="helper-text">Пол остаётся под картой. Проведите по карте для небольшого поворота и наклона. Выберите воспоминание, чтобы сначала прочитать его. Масштаб меняется двумя пальцами или кнопками.</p>
       <section class="map-detail" id="mapDetail" aria-live="polite"></section>
       <section class="map-connect" id="mapConnect">
         <h3>Соединить воспоминания</h3><p class="helper-text">Связь сохранится в обеих записях с выбранным выше типом.</p>
@@ -129,8 +129,8 @@
     </section>
     <footer class="app-footer">Истории семьи · Личный архив</footer>
   </main>
-  <div id="toast" class="toast" role="status" aria-live="polite"></div><script src="app.js?v=18"></script><script src="family.js"></script>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div><script src="app.js?v=19"></script><script src="family.js?v=19"></script>
   <script src="chat.js?v=16"></script>
-  <script type="module" src="map-view.js?v=18"></script>
+  <script type="module" src="map-view.js?v=19"></script>
 </body>
 </html>

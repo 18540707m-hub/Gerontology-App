@@ -1,10 +1,11 @@
-import {relationNames,demoPeople,demoMemories,memoryGraph,familyGraph,graphPositions} from './map-data.js';
+import {relationNames,demoPeople,demoMemories,memoryGraph,familyGraph,graphPositions} from './map-data.js?v=19';
 const by=id=>document.getElementById(id);
 const node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
 const norm=s=>String(s||'').trim().toLocaleLowerCase('ru-RU').replace(/ё/g,'е').replace(/\s+/g,' ');
 let demo=false,scope='memories',relation='same_person',selected=null,back='libraryView',graph={nodes:[],edges:[]};
-let THREE,renderer,scene,camera,objects,positions=new Map(),labels=[],frame=0,observer;
-let yaw=.45,pitch=.32,distance=15,fitDistance=15,active=false,dragged=false;
+let THREE,renderer,scene,camera,objects,ground,groundBounds,positions=new Map(),labels=[],frame=0,observer;
+const FLOOR_Y=-1.8,clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+let yaw=.24,pitch=.38,distance=15,fitDistance=15,focus=[0,0,0],active=false;
 let pointers=new Map(),pinch=0,realEntries=[],realPeople=[],loading=0;
 const stage=by('mapStage'),canvasHost=by('mapCanvas'),labelHost=by('mapLabels');
 function options(select,items,chosen){
@@ -27,13 +28,39 @@ function renderList(){
   const list=by('mapList');list.replaceChildren();
   for(const n of graph.nodes){
     const b=node('button','map-list-item',n.label+(n.year?' · '+n.year:''));b.type='button';
-    b.onclick=()=>selectNode(n.id);list.append(b);
+    b.onclick=()=>selectNode(n.id,true);list.append(b);
   }
   if(!graph.nodes.length)list.append(node('p','helper-text','Пока нет записей для этой карты.'));
 }
-function selectNode(id){
+function selectNode(id,inspect=false){
   if(!graph.nodes.some(n=>n.id===id))return;
   selected=id;updateColors();renderSelection();
+  if(inspect&&scope==='memories')inspectMemory(id);
+}
+const inspector=node('dialog','map-inspector');inspector.setAttribute('aria-label','Сведения о воспоминании');
+by('mapView').append(inspector);
+function inspectMemory(id){
+  const n=graph.nodes.find(x=>x.id===id);if(!n)return;
+  inspector.replaceChildren();
+  const close=node('button','text-button','Закрыть');close.type='button';close.onclick=()=>inspector.close();
+  inspector.append(close,node('h3','',n.label));
+  if(n.year)inspector.append(node('p','helper-text',String(n.year)));
+  inspector.append(node('p','map-detail-text',n.detail||(n.entry?.kind==='audio'?'Голосовое воспоминание.':'Текст не добавлен.')));
+  if(n.entry?.place)inspector.append(node('p','helper-text','Место · '+n.entry.place));
+  const names=(n.entry?.people||[]).map(p=>p.name).filter(Boolean);
+  if(names.length)inspector.append(node('p','helper-text','Люди · '+names.join(', ')));
+  if(!demo){const open=node('button','secondary-button','Открыть полную запись');open.type='button';open.onclick=()=>{inspector.close();active=false;openEntry(id);};inspector.append(open);}
+  const links=graph.edges.filter(e=>e.a===id||e.b===id);
+  if(links.length){
+    const detail=node('details','map-inspector-links'),summary=node('summary','','Связи с другими воспоминаниями ('+links.length+')');
+    detail.append(summary);
+    for(const e of links){const other=graph.nodes.find(x=>x.id===(e.a===id?e.b:e.a));if(!other)continue;
+      const b=node('button','map-list-item',other.label+' · '+e.reason);b.type='button';
+      b.onclick=()=>{selectNode(other.id);inspectMemory(other.id);};detail.append(b);
+    }
+    inspector.append(detail);
+  }
+  if(!inspector.open)inspector.showModal();
 }
 function renderSelection(){
   const box=by('mapDetail');box.replaceChildren();
@@ -53,6 +80,8 @@ function renderSelection(){
       const b=node('button','secondary-button','Открыть воспоминание');b.type='button';b.onclick=()=>openEntry(n.id);box.append(b);
     }
     if(scope==='family'){
+      if(!demo){const add=node('button','secondary-button','+ Добавить родителя');add.type='button';
+        add.onclick=()=>{active=false;window.addFamilyParent(n.id);};box.append(add);}
       const entries=(demo?demoMemories:realEntries).filter(e=>(e.people||[]).some(p=>norm(p.name)===norm(n.label)));
       if(entries.length){
         const b=node('button','secondary-button','Показать связанные воспоминания ('+entries.length+')');b.type='button';
@@ -103,6 +132,7 @@ async function init3D(){
     scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(45,1,.1,10000);
     scene.add(new THREE.AmbientLight(0xffffff,1.7));
     const light=new THREE.DirectionalLight(0xe5d5ff,2.2);light.position.set(4,8,6);scene.add(light);
+    ground=new THREE.Group();scene.add(ground);
     objects=new THREE.Group();scene.add(objects);
     rebuildScene();resize();resetCamera();
     observer=new ResizeObserver(resize);observer.observe(stage);
@@ -129,6 +159,20 @@ function softwareRenderer(){
     render(s,cam){
       s.updateMatrixWorld(true);
       ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,w,h);
+      if(groundBounds){
+        const {left,right,back,front,step}=groundBounds;
+        const point=(x,z)=>project(new THREE.Vector3(x,FLOOR_Y,z),cam);
+        const visible=p=>p.z>-1&&p.z<1;
+        const corners=[point(left,back),point(right,back),point(right,front),point(left,front)];
+        if(corners.every(visible)){
+          ctx.beginPath();ctx.moveTo(corners[0].x,corners[0].y);
+          corners.slice(1).forEach(p=>ctx.lineTo(p.x,p.y));ctx.closePath();
+          ctx.fillStyle='rgba(82,65,98,.34)';ctx.fill();
+        }
+        function line(a,b){if(!visible(a)||!visible(b))return;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle='rgba(159,137,181,.38)';ctx.lineWidth=1;ctx.stroke();}
+        for(let x=left;x<=right+step*.01;x+=step)line(point(x,back),point(x,front));
+        for(let z=back;z<=front+step*.01;z+=step)line(point(left,z),point(right,z));
+      }
       for(const obj of objects.children){
         const e=obj.userData.edge;if(!e)continue;
         const a=positions.get(e.a),b=positions.get(e.b);if(!a||!b)continue;
@@ -156,10 +200,27 @@ function disposeGroup(){
   objects.traverse(o=>{o.geometry?.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});
   objects.clear();
 }
+function rebuildGround(){
+  if(!ground)return;
+  ground.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});ground.clear();
+  const ps=[...positions.values()];
+  const extent=Math.max(6,...ps.flatMap(p=>[Math.abs(p[0])+2,Math.abs(p[2])+2]));
+  const step=Math.pow(2,Math.ceil(Math.log2(extent/8))),half=Math.ceil(extent/step)*step;
+  groundBounds={left:-half,right:half,back:-half,front:half,step};
+  const plane=new THREE.Mesh(new THREE.PlaneGeometry(half*2,half*2),
+    new THREE.MeshBasicMaterial({color:0x514264,transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false}));
+  plane.rotation.x=-Math.PI/2;plane.position.y=FLOOR_Y-.01;ground.add(plane);
+  const vertices=[];
+  for(let v=-half;v<=half+step*.01;v+=step){
+    vertices.push(-half,FLOOR_Y, v,half,FLOOR_Y,v,v,FLOOR_Y,-half,v,FLOOR_Y,half);
+  }
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  ground.add(new THREE.LineSegments(geo,new THREE.LineBasicMaterial({color:0x9f89b5,transparent:true,opacity:.38,depthWrite:false})));
+}
 function rebuildScene(){
   labelHost.replaceChildren();labels=[];
   if(!objects)return;
-  disposeGroup();
+  disposeGroup();rebuildGround();
   const V=p=>new THREE.Vector3(...p);
   for(const e of graph.edges){
     const a=positions.get(e.a),b=positions.get(e.b);if(!a||!b)continue;
@@ -171,7 +232,7 @@ function rebuildScene(){
     const p=positions.get(n.id);if(!p)continue;
     const mesh=new THREE.Mesh(new THREE.SphereGeometry(.29,20,14),new THREE.MeshStandardMaterial({color:0xb89cd7,roughness:.34,metalness:.12}));
     mesh.position.set(...p);mesh.userData.id=n.id;objects.add(mesh);
-    const b=node('button','map-node-label',n.label);b.type='button';b.title=n.label;b.onclick=()=>selectNode(n.id);
+    const b=node('button','map-node-label',n.label);b.type='button';b.title=n.label;b.onclick=()=>selectNode(n.id,true);
     labelHost.append(b);labels.push({id:n.id,button:b,point:V(p),mesh});
   }
   updateColors();
@@ -199,11 +260,12 @@ function resize(){
   animate();
 }
 function resetCamera(){
-  yaw=.45;pitch=.32;
+  yaw=.24;pitch=.38;
   const ps=[...positions.values()];
-  let radius=3;
+  let radius=3;focus=[0,0,0];
   if(ps.length){
     const xs=ps.map(p=>p[0]),ys=ps.map(p=>p[1]),zs=ps.map(p=>p[2]);
+    focus=[(Math.max(...xs)+Math.min(...xs))/2,(Math.max(...ys)+Math.min(...ys))/2,(Math.max(...zs)+Math.min(...zs))/2];
     radius=Math.max(3,Math.hypot(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys),Math.max(...zs)-Math.min(...zs))/2);
   }
   fitDistance=Math.max(9,radius*2.9/(Math.min(1,stage.clientWidth/Math.max(1,stage.clientHeight))||1));distance=fitDistance;
@@ -212,8 +274,8 @@ function resetCamera(){
 function animate(){
   cancelAnimationFrame(frame);if(!active||!renderer||!camera)return;
   frame=requestAnimationFrame(()=>{
-  camera.position.set(distance*Math.cos(pitch)*Math.sin(yaw),distance*Math.sin(pitch),distance*Math.cos(pitch)*Math.cos(yaw));
-  camera.lookAt(0,0,0);camera.updateMatrixWorld();
+  camera.position.set(focus[0]+distance*Math.cos(pitch)*Math.sin(yaw),focus[1]+distance*Math.sin(pitch),focus[2]+distance*Math.cos(pitch)*Math.cos(yaw));
+  camera.lookAt(...focus);camera.updateMatrixWorld();
   renderer.render(scene,camera);
   const w=stage.clientWidth,h=stage.clientHeight,occupied=[];
   const ordered=[...labels].sort((a,b)=>priority(b)-priority(a));
@@ -239,7 +301,7 @@ function bindGestures(canvas){
     if(e.type==='pointerup'&&tap&&Math.hypot(e.clientX-tap[0],e.clientY-tap[1])<6){
       const r=canvas.getBoundingClientRect(),v=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
       ray.setFromCamera(v,camera);
-      const hit=ray.intersectObjects(labels.map(l=>l.mesh),false)[0];if(hit)selectNode(hit.object.userData.id);
+      const hit=ray.intersectObjects(labels.map(l=>l.mesh),false)[0];if(hit)selectNode(hit.object.userData.id,true);
     }
     pointers.delete(e.pointerId);pinch=0;tap=null;
   };
@@ -251,7 +313,7 @@ function bindGestures(canvas){
     if(pointers.size>1){
       const [a,b]=[...pointers.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);
       if(pinch&&d)zoom(pinch/d);pinch=d;
-    }else{yaw-=(e.clientX-old[0])*.008;pitch=Math.max(-1.25,Math.min(1.25,pitch+(e.clientY-old[1])*.008));animate();}
+    }else{yaw=clamp(yaw-(e.clientX-old[0])*.008,-.72,.72);pitch=clamp(pitch+(e.clientY-old[1])*.008,.2,1.1);animate();}
   });
   canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.001));},{passive:false});
 }
