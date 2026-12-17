@@ -3,7 +3,7 @@
   class JohnPortrait extends HTMLElement {
     connectedCallback(){
       if(this.firstChild)return;
-      const img=document.createElement('img');img.src=asset('john-portrait.jpg');img.alt='Портрет Джона';img.width=160;img.height=160;
+      const img=document.createElement('img');img.src=asset('john-portrait.jpg?v=33');img.alt='Портрет Джона';img.width=160;img.height=160;
       this.append(img);
     }
   }
@@ -14,9 +14,9 @@
       if(!/^(intro|step-[0-5])$/.test(clip))return;
       const stage=document.createElement('div');stage.className='john-video-stage';
       const video=document.createElement('video');
-      video.poster=asset('john-portrait.jpg');
+      video.poster=asset('john-portrait.jpg?v=33');
       for(const ext of ['webm','mp4']){
-        const source=document.createElement('source');source.src=asset('john-video/'+clip+'.'+ext);
+        const source=document.createElement('source');source.src=asset('john-video-v33/'+clip+'.'+ext);
         source.type=ext==='webm'?'video/webm':'video/mp4';video.append(source);
       }
       video.controls=true;video.playsInline=true;video.preload='auto';video.setAttribute('aria-label','Видео Джона');
