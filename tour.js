@@ -1,10 +1,10 @@
 (() => {
-  const key='family-archive-interactive-introduction-v3';
+  const key='family-archive-interactive-introduction-v4';
   const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e;};
   const introDialog=make('dialog','guide-dialog guide-intro');introDialog.setAttribute('aria-labelledby','guideIntroTitle');
   const panel=make('aside','guide-live hidden');panel.setAttribute('aria-label','Интерактивное обучение');panel.setAttribute('aria-live','polite');
   document.body.append(introDialog,panel);
-  let step=-1,highlight=null,seen=false,started=false,mode='video';
+  let step=-1,highlight=null,seen=false,started=false;
   const hasSeen=()=>{try{return seen||localStorage.getItem(key)==='done';}catch(_){return seen;}};
   const markSeen=()=>{seen=true;try{localStorage.setItem(key,'done');}catch(_){}};
   const clearHighlight=()=>{highlight?.classList.remove('guide-highlight');highlight=null;};
@@ -12,24 +12,16 @@
   const transcripts={"intro": "Здравствуйте! Я Джон. Я помогу вам собрать семейный архив. Буду слушать ваши рассказы, задавать бережные вопросы и помогать связывать воспоминания в историю вашей жизни. Вы сами решаете, о чём говорить и сколько подробностей оставить. Записи и фотографии хранятся в этом браузере. При обращении к Джону отправленное сообщение передаётся через сервер в OpenAI. Давайте вместе попробуем карту и семейное древо на вымышленной истории Веры.", "step-0": "Откройте воспоминание. Нажмите на любое воспоминание Веры на шкале или в списке под картой.", "step-1": "Посмотрите связи. В открытой истории нажмите «Связанные воспоминания». Если связей нет, можно пропустить этот шаг.", "step-2": "Попробуйте три дэ. Закройте воспоминание и нажмите три дэ внутри карты. Попробуйте повернуть карту пальцем или мышью.", "step-3": "Откройте древо Веры. Нажмите «Ещё», затем «Древо Веры». Здесь собраны её родственники и поколения.", "step-4": "Выберите родственника. Нажмите на имя в древе. Откроются сведения об этом человеке.", "step-5": "Теперь ваша очередь. Вы познакомились с картой. Вернитесь на главный экран, чтобы записать свою историю."};
   function media(clip){
     const box=make('div','john-media');
-    if(mode==='video'){
-      const video=make('john-video');video.setAttribute('clip',clip);box.append(video);
-    }else{
-      box.append(make('p','john-transcript',transcripts[clip]));
-      const read=action('Прочитать текст',()=>window.JohnAvatar?.read(transcripts[clip],read),'john-voice-control');
-      box.append(read);
-    }
-    const toggle=action(mode==='video'?'Перейти к тексту':'Вернуться к видео',()=>{
-      window.JohnAvatar?.stop();mode=mode==='video'?'text':'video';
-      if(clip==='intro')intro();else render(step);
-    },'john-voice-control');
-    box.append(toggle);return box;
+    const text=transcripts[clip];
+    box.append(make('p','john-transcript',text));
+    const read=action('Прочитать устройством',()=>window.JohnAvatar?.read(text,read),'john-voice-control');
+    box.append(read);return box;
   }
   function intro(){
     if(started)return;
     introDialog.replaceChildren(make('p','guide-kicker','Знакомство с Джоном'),make('h2','','Здравствуйте! Я Джон.'));
     introDialog.querySelector('h2').id='guideIntroTitle';
-    introDialog.append(media('intro'));
+    const portrait=make('div','guide-john');portrait.append(make('john-avatar'));introDialog.append(portrait,media('intro'));
     const controls=make('div','guide-actions');
     controls.append(action('Посмотреть пример Веры',start,'primary-button'),action('Пропустить',finish));introDialog.append(controls);
     if(!introDialog.open)introDialog.showModal();
@@ -53,7 +45,7 @@
   }
   async function start(){
     if(started)return;
-    introDialog.querySelector('video')?.pause();
+    
     if(introDialog.open)introDialog.close();
     window.veraGuideActive=true;started=true;document.body.classList.add('guide-active');
     try{
@@ -61,7 +53,7 @@
     }catch(err){console.error(err);finish();}
   }
   function finish(){
-    introDialog.querySelector('video')?.pause();panel.querySelector('video')?.pause();
+    
     if(introDialog.open)introDialog.close();clearHighlight();panel.classList.add('hidden');
     if(started)window.tourFinish?.();
     started=false;window.veraGuideActive=false;document.body.classList.remove('guide-active');
@@ -75,7 +67,7 @@
   });
   introDialog.addEventListener('cancel',e=>{e.preventDefault();finish();});
   document.addEventListener('DOMContentLoaded',()=>{
-    document.getElementById('startTour').onclick=()=>{mode='video';intro();};
+    document.getElementById('startTour').onclick=intro;
     if(!hasSeen())intro();
   });
 })();
