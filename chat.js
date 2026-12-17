@@ -10,14 +10,6 @@
       <p class="chat-note">При отправке сообщение и недавние реплики передаются через выбранный сервер в OpenAI. Записи прикрепляются отдельно.</p>
       <label class="chat-mode-label">Режим разговора <select class="chat-mode"><option value="free">Свободный разговор</option><option value="interview">Интервью о жизни</option></select></label>
       <details class="chat-character"><summary>Как общается Джон</summary><p>Как внимательный журналист и биограф. Обращается на «вы», слушает без осуждения, задаёт по одному открытому вопросу в интервью. Уважает паузы и право не отвечать. Не придумывает факты и принимает поправки. В свободном разговоре отвечает на выбранную вами тему без обязательных вопросов.</p></details>
-      <details class="chat-settings"><summary>Подключение и код доступа</summary>
-        <label>Адрес сервера чата <input class="chat-endpoint" type="url" placeholder="https://название.аккаунт.workers.dev"></label>
-        <label>Семейный код доступа <input class="chat-code" type="password" autocomplete="off" placeholder="Код от владельца дневника"></label>
-        <label><input class="chat-remember" type="checkbox" checked> Запомнить код на этом устройстве</label>
-        <p class="chat-note">Используйте только на личном устройстве. Код хранится в браузере.</p>
-        <button type="button" class="chat-forget">Забыть код на устройстве</button>
-        <button type="button" class="chat-connect">Сохранить подключение</button>
-      </details>
       <details class="chat-memory"><summary>Добавить воспоминание</summary>
         <select class="chat-select" aria-label="Выберите воспоминание"></select>
         <button type="button" class="chat-attach">Добавить в поле ввода</button>
@@ -31,43 +23,12 @@
     </details>`;
   document.querySelector('#homeChat').append(dialog);
   const q = s => dialog.querySelector(s);
-  const log=q('.chat-log'), status=q('.chat-status'), input=q('textarea'), code=q('.chat-code'), endpoint=q('.chat-endpoint');
+  const log=q('.chat-log'), status=q('.chat-status'), input=q('textarea');
   let messages = [], busy = false, attachment = null;
   const mode=q('.chat-mode');
   mode.onchange=()=>{if(busy){mode.value=mode.dataset.previous||'free';return;}messages=[];greet();status.textContent='Начат новый разговор в выбранном режиме.';mode.dataset.previous=mode.value;};
   mode.dataset.previous='free';
-  const pages = location.hostname.endsWith('.github.io');
-  const defaultEndpoint='https://family-archive-chat.12478.workers.dev';
-  let savedEndpoint='';
-  try { savedEndpoint=localStorage.getItem('family-chat-endpoint') || ''; } catch (_) {}
-  try { const u=new URL(savedEndpoint); endpoint.value=u.origin!=='https://gerontology-app.12478.workers.dev' && u.protocol==='https:' && (u.hostname.endsWith('.workers.dev') || u.hostname.endsWith('.vercel.app')) && u.pathname==='/' && !u.search && !u.hash ? u.origin : defaultEndpoint; }
-  catch (_) { endpoint.value=defaultEndpoint; }
-  if (!pages) endpoint.placeholder=location.origin;
-  const remember=q('.chat-remember'), credentialKey='family-archive-chat-credential-v1';
-  let credentialOrigin=null;
-  try {
-    const saved=JSON.parse(localStorage.getItem(credentialKey) || 'null');
-    if (saved && typeof saved.code==='string' && saved.origin===endpoint.value && saved.code.length>=16) {
-      code.value=saved.code; credentialOrigin=saved.origin;
-    }
-  } catch (_) {}
-  code.addEventListener('input',()=>{credentialOrigin=null;});
-  function forgetCode() { try { localStorage.removeItem(credentialKey); } catch (_) {} }
-  function rememberCode(origin) {
-    if (!remember.checked) { forgetCode(); return; }
-    try { localStorage.setItem(credentialKey,JSON.stringify({origin,code:code.value.trim()})); credentialOrigin=origin; }
-    catch (_) { status.textContent='Браузер не разрешил сохранить код.'; }
-  }
-  remember.onchange=()=>{ if (!remember.checked) forgetCode(); };
-  q('.chat-forget').onclick=()=>{forgetCode(); code.value=''; credentialOrigin=null; status.textContent='Код удалён с этого устройства.';};
-  function base() {
-    const raw=endpoint.value.trim();
-    if (!raw && !pages) return location.origin;
-    let url; try { url=new URL(raw); } catch (_) { throw new Error('Укажите адрес сервера чата в настройках.'); }
-    if (url.protocol!=='https:' || (!url.hostname.endsWith('.vercel.app') && !url.hostname.endsWith('.workers.dev') && url.origin!==location.origin) || url.username || url.password || url.pathname!=='/' || url.search || url.hash) throw new Error('Укажите HTTPS адрес сервера Cloudflare Workers или Vercel без пути.');
-    if (credentialOrigin && credentialOrigin!==url.origin) throw new Error('Адрес сервера изменился. Введите код для нового сервера.');
-    return url.origin;
-  }
+  const publicEndpoint='https://family-archive-chat.12478.workers.dev';
   function bubble(role, text) {
     const p=document.createElement('p'); p.className=`chat-bubble ${role}`;
     p.textContent=text; log.append(p); log.scrollTop=log.scrollHeight;
@@ -79,12 +40,6 @@
     try { for (const e of await getAllRecords()) if (e.text || e.audio) select.add(new Option(e.title || (e.text || 'Голосовая запись').slice(0,55),e.id)); } catch (_) {}
   }
   q('.chat-memory').addEventListener('toggle',()=>{if(q('.chat-memory').open)loadMemories();});
-  q('.chat-connect').onclick=() => {
-    try { const url=base(); if (code.value.trim().length<16) throw new Error('Введите семейный код доступа (не менее 16 символов).');
-      try { localStorage.setItem('family-chat-endpoint',endpoint.value.trim()); } catch (_) {}
-      rememberCode(url); q('.chat-settings').open=false; status.textContent='Подключение сохранено. Можно отправить сообщение.';
-    } catch (e) { status.textContent=e.message; }
-  };
   q('.chat-attach').onclick=async () => {
     const id=q('.chat-select').value; if (!id) return;
     try { const entry=await getRecord(id); if (!entry) return;
@@ -144,8 +99,6 @@
     e.preventDefault(); if (busy) return;
     const text=input.value.trim() || (attachment?'Помоги понять содержание выбранной записи.':''); if (!text) return;
     if (attachment && !q('.chat-consent input').checked) {status.textContent='Сначала разрешите отправку выбранной записи.';return;}
-    let url; try { url=base(); if (code.value.trim().length<16) throw new Error('Введите семейный код (не менее 16 символов) в настройках подключения.'); }
-    catch (err) { status.textContent=err.message; q('.chat-options').open=true; q('.chat-settings').open=true; return; }
     const outgoing=[...messages,{role:'user',content:text}].slice(-9);
     busy=true; mode.disabled=true; q('.chat-send').disabled=true; status.textContent='Помощник отвечает…';
     try {
@@ -153,14 +106,13 @@
       if (attachment) {
         media={mime:attachment.mime,data:await dataBase64(attachment.blob),frames:attachment.mime.startsWith('video/')?await videoFrames(attachment.blob):[]};
       }
-      const response=await fetch(url+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+code.value.trim()},body:JSON.stringify({messages:outgoing,media,mode:mode.value}),signal:AbortSignal.timeout(60000)});
+      const response=await fetch(publicEndpoint+'/api/public-chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:outgoing,media,mode:mode.value}),signal:AbortSignal.timeout(60000)});
       let result; try { result=await response.json(); } catch (_) { throw new Error('Сервер вернул неожиданный ответ (HTTP '+response.status+').'); }
-      if (!response.ok) { if (response.status===401) { forgetCode(); credentialOrigin=null; q('.chat-options').open=true; q('.chat-settings').open=true; } throw new Error(result.error || 'Ошибка сервера (HTTP '+response.status+').'); }
+      if (!response.ok) { throw new Error(result.error || 'Ошибка сервера (HTTP '+response.status+').'); }
       if (!result.answer) throw new Error('Пустой ответ сервиса.');
-      rememberCode(url);
       messages=[...outgoing,{role:'assistant',content:result.answer.slice(0,2000)}].slice(-8);
       bubble('user',text+(attachment?' · '+attachment.name:'')); bubble('assistant',result.answer); input.value=''; removeAttachment(); status.textContent=result.mediaNote || '';
-    } catch (err) { status.textContent=(err instanceof TypeError || err.message==='Failed to fetch')?'Нет связи с сервером Джона. Проверьте интернет и адрес сервера в параметрах разговора.':err.name==='TimeoutError'?'Сервер не успел ответить. Попробуйте ещё раз.':err.message; }
+    } catch (err) { status.textContent=(err instanceof TypeError || err.message==='Failed to fetch')?'Нет связи с сервером Джона. Проверьте интернет и попробуйте ещё раз.':err.name==='TimeoutError'?'Сервер не успел ответить. Попробуйте ещё раз.':err.message; }
     finally { busy=false; mode.disabled=false; q('.chat-send').disabled=false; }
   };
 })();
