@@ -6,11 +6,18 @@
   let recorder=null,stream=null,chunks=[],audio=null,audioUrl=null,busy=false,history=[],draftTimer;
   const say=(role,text)=>{const p=document.createElement('p');p.className='john-bubble '+role;p.textContent=text;log.append(p);};
   const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.className='secondary-button';b.textContent=label;b.onclick=fn;return b;};
+  const label=el('recordLabel');
+  function updateAction(){
+    const recording=recorder?.state==='recording',ready=!!(input.value.trim()||audio);
+    label.textContent=recording?'Остановить':ready?'Отправить':'Записать';
+    mic.setAttribute('aria-label',recording?'Остановить запись':ready?'Отправить сообщение':'Записать голос');
+    mic.firstElementChild.textContent=recording?'■':ready?'↑':'🎙';
+  }
   function setAudio(blob){
     if(audioUrl)URL.revokeObjectURL(audioUrl);
     audio=blob;audioUrl=blob?URL.createObjectURL(blob):null;
     if(audioUrl)preview.src=audioUrl;else preview.removeAttribute('src');
-    preview.classList.toggle('hidden',!blob);discard.classList.toggle('hidden',!blob);
+    preview.classList.toggle('hidden',!blob);discard.classList.toggle('hidden',!blob);updateAction();
   }
   function saveDraftSoon(){
     clearTimeout(draftTimer);draftTimer=setTimeout(()=>{if(db)saveSetting('composerDraft',{text:input.value,audio}).catch(()=>{});},400);
@@ -20,12 +27,13 @@
     await saveSetting('composerDraft',null);
   }
   function setRecording(on){
-    mic.textContent=on?'■':'🎙';mic.setAttribute('aria-label',on?'Остановить запись':'Записать голос');
-    mic.classList.toggle('recording-active',on);send.disabled=on||busy;
+    
+    mic.classList.toggle('recording-active',on);send.disabled=on||busy;updateAction();
   }
   mic.onclick=async()=>{
     if(busy)return;
     if(recorder?.state==='recording'){recorder.stop();return;}
+    if(input.value.trim()||audio){form.requestSubmit(send);return;}
     try{
       if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw Error();
       stream=await navigator.mediaDevices.getUserMedia({audio:true});
@@ -41,7 +49,7 @@
     }catch(_){stream?.getTracks().forEach(t=>t.stop());status.textContent='Не удалось включить микрофон. Можно написать сообщение.';setRecording(false);}
   };
   discard.onclick=()=>{setAudio(null);status.textContent='';saveDraftSoon();};
-  input.addEventListener('input',saveDraftSoon);
+  input.addEventListener('input',()=>{updateAction();saveDraftSoon();});
   const base64=blob=>new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(',')[1]);r.onerror=reject;r.readAsDataURL(blob);});
   function parse(answer){
     try{const raw=String(answer).trim(),a=raw.indexOf('{'),b=raw.lastIndexOf('}');return a>=0&&b>a?JSON.parse(raw.slice(a,b+1)):null;}catch(_){return null;}
@@ -111,7 +119,7 @@
   };
   async function restore(){
     if(!db){setTimeout(restore,150);return;}
-    try{const draft=(await getSetting('composerDraft'))?.value;if(draft&&!input.value&&!audio){input.value=draft.text||'';if(draft.audio instanceof Blob)setAudio(draft.audio);}}catch(_){}
+    try{const draft=(await getSetting('composerDraft'))?.value;if(draft&&!input.value&&!audio){input.value=draft.text||'';if(draft.audio instanceof Blob)setAudio(draft.audio);updateAction();}}catch(_){}
   }
   restore();
 })();

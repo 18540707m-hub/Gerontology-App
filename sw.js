@@ -1,5 +1,5 @@
-const CACHE='family-memories-shell-v26';
-const FILES=['./','./index.html','./styles.css?v=15','./app.js?v=26','./family.js?v=19','./composer.js?v=25','./media.js?v=25','./chat.css','./map.css?v=25','./map-view.js?v=25','./map-data.js?v=25','./timeline.js?v=25','./temporal-model.js?v=24','./partial.js?v=25','./reflection.js?v=23','./vendor/three.module.min.js','./manifest.webmanifest','./icons/book.svg','./icons/icon-192.png','./icons/icon-512.png'];
+const CACHE='family-memories-shell-v27';
+const FILES=['./','./index.html','./record.html','./focus-ui.css?v=27','./styles.css?v=15','./app.js?v=27','./family.js?v=19','./composer.js?v=27','./media.js?v=25','./chat.css','./map.css?v=25','./map-view.js?v=25','./map-data.js?v=25','./timeline.js?v=25','./temporal-model.js?v=24','./partial.js?v=25','./reflection.js?v=23','./vendor/three.module.min.js','./manifest.webmanifest','./icons/book.svg','./icons/icon-192.png','./icons/icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE&&(k.startsWith('family-memories-shell-')||k.startsWith('tatyana-diary-shell-'))).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{

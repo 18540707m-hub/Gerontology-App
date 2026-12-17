@@ -1,0 +1,9 @@
+/* One recording action on the welcome screen. */
+body:has(#homeView:not(.hidden)) .topbar,
+body:has(#mapView:not(.hidden)) .topbar{display:none}
+body:has(#homeView:not(.hidden)) .view{padding-top:8px}
+#homeView .composer-actions{display:flex;align-items:center;gap:12px}
+#homeView .record-main{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;min-width:150px}
+#homeView .record-main.recording-active{background:#e4a5b5;color:#261724}
+#homeView #johnSend[hidden]{display:none!important}
+#homeView .composer-privacy{margin-bottom:0}
