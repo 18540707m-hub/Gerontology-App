@@ -26,6 +26,7 @@ jobs:
           cp john-portrait.jpg _site/
           cp icons/* _site/icons/
           cp map-data.js map-view.js map.css timeline.js temporal-model.js partial.js reflection.js media.js composer.js _site/
+          cp vera-notes.js reactions.css _site/
           cp vendor/three.module.min.js vendor/THREE-LICENSE.txt _site/vendor/
       - uses: actions/upload-pages-artifact@v3
         with:
