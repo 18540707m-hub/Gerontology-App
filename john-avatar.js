@@ -1,13 +1,4 @@
 (() => {
-  const asset=name=>new URL(name,document.baseURI).href;
-  class JohnPortrait extends HTMLElement {
-    connectedCallback(){
-      if(this.firstChild)return;
-      const img=document.createElement('img');img.src=asset('john-portrait.jpg?v=33');img.alt='Портрет Джона';img.width=160;img.height=160;
-      this.append(img);
-    }
-  }
-  if(!customElements.get('john-avatar'))customElements.define('john-avatar',JohnPortrait);
   let utterance=null;
   function stop(){
     const old=utterance;utterance=null;if(window.speechSynthesis)window.speechSynthesis.cancel();
