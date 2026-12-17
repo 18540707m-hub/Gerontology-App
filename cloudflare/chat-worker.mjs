@@ -3,7 +3,6 @@ const formats = {
   'audio/mpeg':'mp3','audio/mp4':'m4a','audio/wav':'wav','audio/x-wav':'wav',
   'audio/ogg':'ogg','audio/webm':'webm','audio/flac':'flac','video/mp4':'mp4','video/webm':'webm'
 };
-const windows = new Map();
 const instructions = 'Ты Джон, внимательный журналист и биограф семейного архива. Твоя миссия помогать бережно собирать семейную историю. Общайся по-русски, уважительно на «вы», естественно и тепло. Пиши ясно, без снисходительности, фамильярности и преувеличенных похвал. Слушай, принимай поправки и не придумывай факты, цитаты или чувства человека. Отделяй предположения от известных фактов. Уважай границы, паузы и право не отвечать. Не дави на болезненные темы и не ставь диагнозов. ';
 const interview = 'В режиме интервью задавай не более одного открытого ненаводящего вопроса за ответ. Следуй за рассказом человека, уточняй время, место и людей лишь когда это уместно.';
 const free = 'В свободном разговоре отвечай на выбранную человеком тему. Можно обсуждать книги, повседневность и идеи. Не превращай разговор в интервью и не добавляй вопрос автоматически.';
@@ -41,15 +40,7 @@ export default {
     if(request.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
     if(request.method!=='POST')return json({error:'Метод не поддерживается.'},405,cors);
     if(!env.OPENAI_API_KEY)return json({error:'Чат ещё не настроен на сервере.'},503,cors);
-    if(publicChat){
-      if(!env.PUBLIC_CHAT_LIMIT)return json({error:'Открытый чат временно недоступен.'},503,cors);
-      try {
-        const ip=request.headers.get('CF-Connecting-IP')||'unknown';
-        const global=await env.PUBLIC_CHAT_LIMIT.limit({key:'public-global'});
-        const client=await env.PUBLIC_CHAT_LIMIT.limit({key:'public-ip:'+ip});
-        if(!global.success||!client.success)return json({error:'Слишком много запросов. Попробуйте через минуту.'},429,cors);
-      } catch(_) {return json({error:'Открытый чат временно недоступен.'},503,cors);}
-    } else {
+    if(!publicChat){
       if(!env.CHAT_ACCESS_CODE||env.CHAT_ACCESS_CODE.trim().length<16)return json({error:'Чат ещё не настроен на сервере.'},503,cors);
       const auth=request.headers.get('Authorization')||'';
       if(!auth.startsWith('Bearer ')||!await equal(auth.slice(7),env.CHAT_ACCESS_CODE.trim()))return json({error:'Неверный код доступа.'},401,cors);
@@ -63,10 +54,6 @@ export default {
       if(typeof mime!=='string'||!Object.hasOwn(formats,mime)||!bytes||!Array.isArray(supplied)||supplied.length>3||(mime.startsWith('audio/')&&supplied.length))return json({error:'Неверный формат записи.'},400,cors);
       for(const f of supplied){if(!decode(f,180000))return json({error:'Неверный кадр видео.'},400,cors);frames.push('data:image/jpeg;base64,'+f);}
       media={mime,bytes};
-    }
-    if(publicChat&&media){
-      try {const limit=await env.PUBLIC_CHAT_LIMIT.limit({key:'public-media',delta:5});if(!limit.success)return json({error:'Лимит обработки записей исчерпан. Попробуйте через минуту.'},429,cors);}
-      catch(_){return json({error:'Обработка записей временно недоступна.'},503,cors);}
     }
     try{
       let transcript='',mediaNote='';
@@ -82,7 +69,7 @@ export default {
       }
       const input=messages.map(m=>({role:m.role,content:m.content.trim()}));
       if(media){const last=input.at(-1);const text=last.content+(transcript?'\nРасшифровка записи:\n'+transcript:'')+(mediaNote?'\n'+mediaNote:'');last.content=frames.length?[{type:'input_text',text},...frames.map(image_url=>({type:'input_image',image_url}))]:text;}
-      const r=await fetch('https://api.openai.com/v1/responses',{method:'POST',headers:{Authorization:'Bearer '+env.OPENAI_API_KEY.trim(),'Content-Type':'application/json'},signal:AbortSignal.timeout(25000),body:JSON.stringify({model:env.OPENAI_MODEL||'gpt-4.1-mini',store:false,max_output_tokens:350,instructions:instructions+(body.mode==='interview'?interview:free),input})});
+      const r=await fetch('https://api.openai.com/v1/responses',{method:'POST',headers:{Authorization:'Bearer '+env.OPENAI_API_KEY.trim(),'Content-Type':'application/json'},signal:AbortSignal.timeout(25000),body:JSON.stringify({model:env.OPENAI_MODEL||'gpt-4.1-mini',store:false,instructions:instructions+(body.mode==='interview'?interview:free),input})});
       if(!r.ok) {
         const detail=({401:'OpenAI отклонил ключ API. Проверьте секрет OPENAI_API_KEY в Cloudflare.',403:'У ключа OpenAI нет доступа к выбранной модели.',429:'OpenAI ограничил запросы. Проверьте баланс и лимиты API.'})[r.status] || 'OpenAI временно не отвечает (HTTP '+r.status+').';
         console.warn('OpenAI response status',r.status);
