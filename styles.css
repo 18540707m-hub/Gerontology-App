@@ -166,3 +166,5 @@ body:has(#libraryView:not(.hidden)) .topbar{display:none}
 #libraryView .library-back span{font-size:34px;line-height:1}
 #libraryView .chronology-heading{margin:12px 0 18px}
 #libraryView .chronology-launch{border:0;background:none;color:var(--ink);font:inherit;font-size:clamp(27px,5vw,33px);font-weight:700;padding:0;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:var(--plum);text-underline-offset:5px}
+
+body:has(#libraryView:not(.hidden)) .app-footer{display:none}
