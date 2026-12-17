@@ -7,7 +7,7 @@
   <meta name="description" content="Личный дневник воспоминаний и семейной истории">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/book.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=14">
   <title>Семейные воспоминания</title>
   <link rel="stylesheet" href="chat.css">
 </head>
@@ -36,10 +36,9 @@
     </section>
 
     <section id="libraryView" class="view hidden">
-      <button class="back-button" data-go-home>← К Джону</button>
-      <div class="page-heading"><p class="eyebrow">ВАШ АРХИВ</p><h2>Ваши истории</h2></div>
-      <section class="section-block"><div class="section-heading"><div><p class="eyebrow">СЕМЕЙНЫЙ АРХИВ</p><h2>Воспоминания</h2></div><button class="text-button" id="allEntriesButton">Вся хронология</button></div><div id="recentEntries" class="entry-list"></div></section>
-      <details id="archiveExtras" class="settings-card hidden"><summary>Темы и люди в историях</summary><div class="tool-grid"><button class="secondary-button" id="categoriesButton">Категории воспоминаний</button><button class="secondary-button" id="peopleButton">Люди в историях</button></div></details>
+      <button class="back-button library-back" data-go-home><span aria-hidden="true">←</span> Назад</button>
+      <section class="section-block"><h2 class="chronology-heading"><button class="chronology-launch" id="allEntriesButton">Вся хронология</button></h2><div id="recentEntries" class="entry-list"></div></section>
+      <details id="archiveExtras" class="settings-card hidden"><summary>Темы и люди</summary><div class="tool-grid"><button class="secondary-button" id="categoriesButton">Категории</button><button class="secondary-button" id="peopleButton">Люди</button></div></details>
       <button class="secondary-button family-tree-launch" id="familyTreeButton">Семейное древо и книга</button>
       <button id="resumeDraftButton" class="secondary-button hidden">Продолжить незаконченный черновик</button>
       <details class="settings-card"><summary>Настройки и копия архива</summary><label class="field-label" for="displayName">Как к вам обращаться?</label><input id="displayName" class="text-input" maxlength="60" value="Татьяна Николаевна"><button id="saveNameButton" class="secondary-button">Сохранить имя</button><label class="field-label" for="fontScale">Размер текста</label><select id="fontScale" class="text-input"><option value="normal">Обычный</option><option value="large">Крупный</option><option value="xlarge">Очень крупный</option></select><label class="category-option"><input type="checkbox" id="highContrast"><span>Повышенная контрастность</span></label><div class="tool-grid"><button id="exportButton" class="secondary-button">Скачать резервную копию</button><label class="secondary-button file-button">Восстановить из копии<input id="importFile" type="file" accept="application/json" hidden></label></div><p class="helper-text">Резервная копия хранит тексты, категории, связи, фото, хронологию, аудиозаписи, семейное древо и книгу PDF. Берегите скачанный файл.</p></details>
@@ -107,7 +106,7 @@
     </section>
     <footer class="app-footer">Истории семьи · Личный архив</footer>
   </main>
-  <div id="toast" class="toast" role="status" aria-live="polite"></div><script src="app.js?v=13"></script><script src="family.js"></script>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div><script src="app.js?v=14"></script><script src="family.js"></script>
   <script src="chat.js?v=13"></script>
 </body>
 </html>
