@@ -96,7 +96,8 @@ async function init3D(){
   try{
     THREE=await import('./vendor/three.module.min.js');
     if(!active)return;
-    renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+    try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});}
+    catch(_){renderer=softwareRenderer();}
     renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
     canvasHost.replaceChildren(renderer.domElement);
     scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(45,1,.1,10000);
@@ -110,6 +111,45 @@ async function init3D(){
     canvasHost.replaceChildren(node('p','map-fallback','3D недоступно в этом браузере. Выберите узел в списке ниже.'));
     labelHost.replaceChildren();
   }
+}
+// Project the same Three.js scene onto a 2D canvas when WebGL is unavailable.
+function softwareRenderer(){
+  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+  if(!ctx)throw Error('Canvas unavailable');
+  let ratio=1,w=1,h=1;
+  const size=()=>{canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);};
+  function project(p,cam){
+    const v=p.clone().project(cam);
+    return {x:(v.x+1)*w/2,y:(1-v.y)*h/2,z:v.z};
+  }
+  return {
+    domElement:canvas,
+    setPixelRatio(r){ratio=r;size();},
+    setSize(width,height){w=width;h=height;size();},
+    render(s,cam){
+      s.updateMatrixWorld(true);
+      ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,w,h);
+      for(const obj of objects.children){
+        const e=obj.userData.edge;if(!e)continue;
+        const a=positions.get(e.a),b=positions.get(e.b);if(!a||!b)continue;
+        const p=project(new THREE.Vector3(...a),cam),q=project(new THREE.Vector3(...b),cam);
+        ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);
+        ctx.strokeStyle='#'+obj.material.color.getHexString();ctx.globalAlpha=obj.material.opacity;ctx.lineWidth=1.4;ctx.stroke();
+      }
+      ctx.globalAlpha=1;
+      const dots=labels.map(l=>{
+        const p=project(l.point,cam),v=l.point.clone().applyMatrix4(cam.matrixWorldInverse);
+        const radius=Math.max(2,.29*l.mesh.scale.x*h/(2*Math.tan(cam.fov*Math.PI/360)*Math.max(.1,-v.z)));
+        return {p,radius,mesh:l.mesh,depth:v.z};
+      }).sort((a,b)=>a.depth-b.depth);
+      for(const {p,radius:r,mesh} of dots){
+        if(p.z<-1||p.z>1)continue;
+        const color='#'+mesh.material.color.getHexString(),g=ctx.createRadialGradient(p.x-r*.35,p.y-r*.4,r*.08,p.x,p.y,r);
+        g.addColorStop(0,'#f5eaff');g.addColorStop(.45,color);g.addColorStop(1,'#493756');
+        ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.fill();
+      }
+    }
+  };
 }
 function disposeGroup(){
   if(!objects)return;

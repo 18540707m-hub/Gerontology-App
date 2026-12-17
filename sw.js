@@ -1,5 +1,5 @@
-const CACHE='family-memories-shell-v17';
-const FILES=['./','./index.html','./styles.css?v=15','./app.js?v=17','./family.js','./chat.js?v=16','./chat.css','./map.css?v=17','./map-view.js?v=17','./map-data.js','./vendor/three.module.min.js','./manifest.webmanifest','./icons/book.svg','./icons/icon-192.png','./icons/icon-512.png'];
+const CACHE='family-memories-shell-v18';
+const FILES=['./','./index.html','./styles.css?v=15','./app.js?v=18','./family.js','./chat.js?v=16','./chat.css','./map.css?v=17','./map-view.js?v=18','./map-data.js','./vendor/three.module.min.js','./manifest.webmanifest','./icons/book.svg','./icons/icon-192.png','./icons/icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE&&(k.startsWith('family-memories-shell-')||k.startsWith('tatyana-diary-shell-'))).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
