@@ -24,6 +24,9 @@ function updateGraph(){
   positions=temporal?temporal.positions:graphPositions(graph,true);
   by('mapRelationWrap').classList.toggle('hidden',scope==='family');
   by('mapSubtitle').textContent=scope==='family'?'Линии показывают родителей, детей и партнёров.':'Вдоль пола идёт время. Линии соединяют воспоминания об одном человеке или месте. Записи без даты вынесены отдельно.';
+  by('mapHeading').textContent=scope==='family'?(demo?'Семейное древо Веры':'Семейное древо'):'Карта во времени';
+  by('showFamily').textContent=demo?'Древо Веры':'Семейное древо';
+  if(scope==='family')renderFamily2D();
   by('mapCount').textContent=graph.nodes.length+' узлов · '+graph.edges.length+' связей';
   by('mapDemoNotice').classList.toggle('hidden',!demo);
   by('mapTimelineSection').classList.toggle('hidden',scope!=='memories');
@@ -48,7 +51,7 @@ function renderList(){
 }
 function selectNode(id,inspect=false,origin='map'){
   if(!graph.nodes.some(n=>n.id===id))return;
-  selected=id;updateColors();renderSelection();
+  selected=id;updateColors();highlightFamily2D();renderSelection();
   if(temporal){
     highlightTimeline(by('mapTimeline'),id,origin!=='timeline');
     if(origin==='timeline'&&camera&&THREE&&positions.has(id)){
@@ -139,7 +142,7 @@ function inspectMemory(id){
   if(!inspector.open)inspector.showModal();
 }
 function renderSelection(){
-  const box=by('mapDetail');box.replaceChildren();
+  const box=by(scope==='family'&&mode==='timeline'?'mapFamilyDetail':'mapDetail');box.replaceChildren();
   const n=graph.nodes.find(x=>x.id===selected);
   box.classList.toggle('hidden',scope==='memories');
   if(n){
@@ -162,7 +165,7 @@ function renderSelection(){
 async function openMap(which='memories',isDemo=false,focus=null){
   const previous=views.find(v=>!$(v).classList.contains('hidden'))||'homeView';
   if(previous!=='mapView')back=previous==='familyView'?'homeView':previous;
-  demo=isDemo;scope=which;mode=which==='family'?'spatial':'timeline';relation='same_person';selected=focus;
+  demo=isDemo;scope=which;mode='timeline';relation='same_person';selected=focus||(which==='family'&&isDemo?'p5':null);
   const token=++loading;
   try{
     if(!demo){[realEntries]=await Promise.all([getAllRecords()]);realPeople=(await getSetting('familyPeople'))?.value||[];}
@@ -404,20 +407,53 @@ function bindGestures(canvas){
   });
   canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.001));},{passive:false});
 }
+// The family view uses the same people and relationships in both perspectives.
+function renderFamily2D(){
+  const host=by('familyTreeCanvas');host.replaceChildren();
+  if(!graph.nodes.length)return;
+  const rows=new Map();
+  for(const n of graph.nodes){if(!rows.has(n.level))rows.set(n.level,[]);rows.get(n.level).push(n);}
+  const levels=[...rows.keys()].sort((a,b)=>a-b),max=Math.max(...[...rows.values()].map(r=>r.length));
+  const width=Math.max(320,max*174+24),height=levels.length*102+20,coords=new Map();
+  host.style.width=width+'px';host.style.height=height+'px';
+  for(const [i,level] of levels.entries()){
+    const row=rows.get(level).sort((a,b)=>(positions.get(a.id)?.[0]||0)-(positions.get(b.id)?.[0]||0));
+    row.forEach((n,j)=>coords.set(n.id,[width/2+(j-(row.length-1)/2)*174,42+i*102]));
+  }
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('viewBox','0 0 '+width+' '+height);svg.setAttribute('aria-hidden','true');
+  for(const e of graph.edges){
+    const a=coords.get(e.a),b=coords.get(e.b);if(!a||!b)continue;
+    const line=document.createElementNS(svg.namespaceURI,'path');
+    const d=e.kind==='partner'?'M '+a[0]+' '+a[1]+' L '+b[0]+' '+b[1]:
+      'M '+a[0]+' '+(a[1]+24)+' V '+((a[1]+b[1])/2)+' H '+b[0]+' V '+(b[1]-24);
+    line.setAttribute('d',d);line.setAttribute('class','family-line '+e.kind);svg.append(line);
+  }
+  host.append(svg);
+  for(const n of graph.nodes){
+    const [x,y]=coords.get(n.id),b=node('button','family-2d-person',n.label);b.type='button';
+    b.dataset.id=n.id;b.style.left=x+'px';b.style.top=y+'px';b.onclick=()=>selectNode(n.id);
+    host.append(b);
+  }
+  highlightFamily2D();
+}
+function highlightFamily2D(){
+  for(const b of by('familyTreeCanvas').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.id===selected));
+}
 function applyMode(){
-  const family=scope==='family',spatial=family||mode==='spatial';
-  by('mapModes').classList.toggle('hidden',family);
+  const family=scope==='family',spatial=mode==='spatial';
   by('mapRelationWrap').classList.toggle('hidden',family||!spatial);
   by('mapMore').classList.toggle('hidden',family);
-  by('mapTimelineSection').classList.toggle('hidden',spatial);
+  by('mapTimelineSection').classList.toggle('hidden',family||spatial);
+  by('mapFamily2D').classList.toggle('hidden',!family||spatial);
   by('mapSpatial').classList.toggle('hidden',!spatial);
   by('modeTimeline').setAttribute('aria-pressed',String(!spatial));
   by('modeSpatial').setAttribute('aria-pressed',String(spatial));
   if(!spatial)cancelAnimationFrame(frame);
 }
 async function changeMode(next){
-  if(scope!=='memories'||mode===next)return;
-  mode=next;applyMode();
+  if(mode===next)return;
+  mode=next;applyMode();renderSelection();
   if(mode==='spatial'){await init3D();resize();resetCamera();}
 }
 by('modeTimeline').onclick=()=>changeMode('timeline');
@@ -425,7 +461,7 @@ by('modeSpatial').onclick=()=>changeMode('spatial');
 by('mapBack').onclick=closeMap;
 by('mapRelation').onchange=e=>{relation=e.target.value;updateGraph();};
 by('showVera').onclick=()=>{by('mapMore').open=false;openMap('memories',!demo);};
-by('showFamily').onclick=()=>{by('mapMore').open=false;if(demo)openMap('family',true);else $('familyTreeButton').click();};
+by('showFamily').onclick=()=>{by('mapMore').open=false;if(demo)openMap('family',true,'p5');else $('familyTreeButton').click();};
 by('showSettings').onclick=()=>{by('mapMore').open=false;by('settingsDialog').showModal();};
 by('closeSettings').onclick=()=>by('settingsDialog').close();
 $('familyBack').onclick=()=>openMap('memories',demo);
