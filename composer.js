@@ -5,14 +5,18 @@
   const discard=el('johnDiscard'),endpoint='https://family-archive-chat.12478.workers.dev/api/public-chat';
   let recorder=null,stream=null,chunks=[],audio=null,audioUrl=null,busy=false,history=[],draftTimer;
   const johnState=state=>window.dispatchEvent(new CustomEvent("john:state",{detail:state}));
-  const say=(role,text)=>{const p=document.createElement('p');p.className='john-bubble '+role;p.textContent=text;log.append(p);if(role==='assistant')window.dispatchEvent(new CustomEvent('john:reply',{detail:text}));};
+  const say=(role,text)=>{const p=document.createElement('p');p.className='john-bubble '+role;p.textContent=text;log.append(p);if(role==='assistant'){
+    window.dispatchEvent(new CustomEvent('john:reply',{detail:text}));
+    const read=document.createElement('button');read.type='button';read.className='john-voice-control';read.textContent='Прочитать текст';read.onclick=()=>window.JohnAvatar?.read(text,read);log.append(read);
+  }};
   const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.className='secondary-button';b.textContent=label;b.onclick=fn;return b;};
   const label=el('recordLabel');
   function updateAction(){
     const recording=recorder?.state==='recording',ready=!!(input.value.trim()||audio);
     label.textContent=recording?'Остановить':ready?'Отправить':'Записать';
     mic.setAttribute('aria-label',recording?'Остановить запись':ready?'Отправить сообщение':'Записать голос');
-    mic.firstElementChild.textContent=recording?'■':ready?'↑':'🎙';
+    const paths=recording?'<rect x="5" y="5" width="14" height="14" rx="2"/>':ready?'<path d="M12 19V5m-6 6 6-6 6 6"/>':'<rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/>';
+    mic.firstElementChild.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths+'</svg>';
   }
   function setAudio(blob){
     if(audioUrl)URL.revokeObjectURL(audioUrl);
