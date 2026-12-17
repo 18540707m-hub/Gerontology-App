@@ -6,7 +6,7 @@ const by=id=>document.getElementById(id);
 const node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
 const guideAction=(type,id)=>{if(demo&&window.veraGuideActive)window.dispatchEvent(new CustomEvent('vera:action',{detail:{type,id}}));};
 const norm=s=>String(s||'').trim().toLocaleLowerCase('ru-RU').replace(/ё/g,'е').replace(/\s+/g,' ');
-let mode='timeline';
+let mode='spatial';
 let demo=false,scope='memories',relation='same_person',selected=null,back='libraryView',graph={nodes:[],edges:[]};
 let THREE,renderer,scene,camera,objects,ground,groundBounds,positions=new Map(),labels=[],frame=0,observer;
 const FLOOR_Y=-1.8,clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
@@ -174,7 +174,7 @@ function renderSelection(){
 async function openMap(which='memories',isDemo=false,focus=null){
   const previous=views.find(v=>!$(v).classList.contains('hidden'))||'homeView';
   if(previous!=='mapView')back=previous==='familyView'?'homeView':previous;
-  demo=isDemo;scope=which;mode='timeline';relation='same_person';selected=focus||(which==='family'&&isDemo?'p5':null);
+  demo=isDemo;scope=which;mode='spatial';relation='same_person';selected=focus||(which==='family'&&isDemo?'p5':null);
   const token=++loading;
   try{
     if(!demo){[realEntries]=await Promise.all([getAllRecords()]);realPeople=(await getSetting('familyPeople'))?.value||[];}
@@ -184,7 +184,12 @@ async function openMap(which='memories',isDemo=false,focus=null){
   }catch(_){toast('Не удалось прочитать архив.');}
 }
 function closeMap(){if(scope==='family'&&demo){openMap('memories',true);return;}if(demo){openMap('memories',false);return;}active=false;cancelAnimationFrame(frame);showView(back);}
+let initializing=null;
 async function init3D(){
+  if(initializing)return initializing;
+  initializing=build3D();try{return await initializing;}finally{initializing=null;}
+}
+async function build3D(){
   if(renderer){resize();animate();return;}
   try{
     THREE=await import('./vendor/three.module.min.js');
@@ -465,7 +470,7 @@ async function changeMode(next){
   mode=next;applyMode();renderSelection();
   if(mode==='spatial'){await init3D();resize();resetCamera();}
 }
-by('modeTimeline').onclick=()=>changeMode('timeline');
+by('modeTimeline').onclick=async()=>{await changeMode('timeline');guideAction('timeline');};
 by('modeSpatial').onclick=async()=>{await changeMode('spatial');guideAction('spatial');};
 by('mapBack').onclick=()=>{if(window.veraGuideActive){guideAction('exit');return;}closeMap();};
 by('mapRelation').onchange=e=>{relation=e.target.value;updateGraph();};

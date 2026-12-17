@@ -1,5 +1,5 @@
 (() => {
-  const key='family-archive-interactive-introduction-v4';
+  const key='family-archive-interactive-introduction-v3';
   const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e;};
   const introDialog=make('dialog','guide-dialog guide-intro');introDialog.setAttribute('aria-labelledby','guideIntroTitle');
   const panel=make('aside','guide-live hidden');panel.setAttribute('aria-label','Интерактивное обучение');panel.setAttribute('aria-live','polite');
@@ -21,15 +21,15 @@
     if(started)return;
     introDialog.replaceChildren(make('p','guide-kicker','Знакомство с Джоном'),make('h2','','Здравствуйте! Я Джон.'));
     introDialog.querySelector('h2').id='guideIntroTitle';
-    const portrait=make('div','guide-john');portrait.append(make('john-avatar'));introDialog.append(portrait,media('intro'));
+    introDialog.append(media('intro'));
     const controls=make('div','guide-actions');
     controls.append(action('Посмотреть пример Веры',start,'primary-button'),action('Пропустить',finish));introDialog.append(controls);
     if(!introDialog.open)introDialog.showModal();
   }
   const steps=[
-    {title:'Откройте воспоминание',text:'Нажмите на любое воспоминание Веры на шкале или в списке под картой.',event:'memory',target:'.memory-time-section'},
+    {title:'Откройте воспоминание',text:'Нажмите на любое воспоминание Веры на шкале или в списке под картой.',event:'memory',target:'#mapStage'},
     {title:'Посмотрите связи',text:'В открытой истории нажмите «Связанные воспоминания». Если связей нет, можно пропустить этот шаг.',event:'links',target:'.map-inspector[open]'},
-    {title:'Попробуйте 3D',text:'Закройте воспоминание и нажмите «3D» внутри карты. Попробуйте повернуть карту пальцем или мышью.',event:'spatial',target:'#modeSpatial'},
+    {title:'Попробуйте 2D',text:'Закройте воспоминание и нажмите «2D» внутри карты, чтобы увидеть временную шкалу.',event:'timeline',target:'#modeTimeline'},
     {title:'Откройте древо Веры',text:'Нажмите «Ещё», затем «Древо Веры». Здесь собраны её родственники и поколения.',event:'family',target:'#mapMore'},
     {title:'Выберите родственника',text:'Нажмите на имя в древе. Откроются сведения об этом человеке.',event:'person',target:'#mapFamily2D'},
     {title:'Теперь ваша очередь',text:'Вы познакомились с картой. Вернитесь на главный экран, чтобы записать свою историю.',event:null,target:null}
