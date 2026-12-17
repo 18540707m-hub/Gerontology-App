@@ -23,18 +23,25 @@
       <div class="welcome-card">
         <p class="welcome-kicker">ЛИЧНЫЙ ДНЕВНИК</p>
         <h2>Здравствуйте,<br><span id="userNameGreeting">Татьяна Николаевна</span>!</h2>
-        <p>Собирайте воспоминания, голоса и судьбы вашей семьи.</p>
+        <div class="john-intro"><span class="john-name">Джон</span><p>Здравствуйте, я Джон. Помогу вам собрать семейный архив. Мы можем записать вашу историю или просто поговорить.</p></div>
         <svg class="botanical" viewBox="0 0 180 210" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M48 201C76 159 96 112 113 29M73 160C50 151 38 132 32 111c25 5 44 22 45 41M87 132c26-1 48-17 63-38-27 2-48 16-59 33M99 99C78 90 70 72 68 53c21 9 34 25 34 40M108 63c22-6 36-20 45-39-23 6-36 21-43 34M113 30c-8-11-7-21-3-29 8 8 10 19 3 29"/><path d="M39 121l35 34m66-53-48 27M74 63l25 33m45-63-33 27" opacity=".55"/><path d="M151 150v15m-7-7h14M37 50v12m-6-6h12M139 76v8m-4-4h8" opacity=".65"/></g></svg>
       </div>
+      <section id="homeChat" aria-label="Разговор с Джоном"></section>
       <div class="choice-grid">
         <button class="choice-card" id="newTextButton"><span class="choice-icon" aria-hidden="true">✎</span><span class="choice-title">Написать</span><span class="choice-note">Записать историю текстом</span></button>
         <button class="choice-card" id="newAudioButton"><span class="choice-icon" aria-hidden="true">🎙</span><span class="choice-title">Рассказать</span><span class="choice-note">Сохранить голосовое воспоминание</span></button>
       </div>
 
-      <section class="section-block"><div class="section-heading"><div><p class="eyebrow">ВАШИ ИСТОРИИ</p><h2>Недавние записи</h2></div><button class="text-button" id="allEntriesButton">Вся хронология</button></div><div id="recentEntries" class="entry-list"></div></section>
+      <button class="library-launch secondary-button" id="openLibraryButton">Ваши истории <span aria-hidden="true">→</span></button>
+    </section>
+
+    <section id="libraryView" class="view hidden">
+      <button class="back-button" data-go-home>← К Джону</button>
+      <div class="page-heading"><p class="eyebrow">ВАШ АРХИВ</p><h2>Ваши истории</h2></div>
+      <section class="section-block"><div class="section-heading"><div><p class="eyebrow">СЕМЕЙНЫЙ АРХИВ</p><h2>Воспоминания</h2></div><button class="text-button" id="allEntriesButton">Вся хронология</button></div><div id="recentEntries" class="entry-list"></div></section>
       <div class="tool-grid"><button class="secondary-button" id="categoriesButton">Категории воспоминаний</button><button class="secondary-button" id="peopleButton">Люди в историях</button><button class="secondary-button family-tree-launch" id="familyTreeButton">Семейное древо и книга</button></div>
       <button id="resumeDraftButton" class="secondary-button hidden">Продолжить незаконченный черновик</button>
-      <details class="settings-card"><summary>Настройки и копия архива</summary><label class="field-label" for="displayName">Как к вам обращаться?</label><input id="displayName" class="text-input" maxlength="60" value="Татьяна Николаевна"><button id="saveNameButton" class="secondary-button">Сохранить имя</button><label class="field-label" for="fontScale">Размер текста</label><select id="fontScale" class="text-input"><option value="normal">Обычный</option><option value="large">Крупный</option><option value="xlarge">Очень крупный</option></select><label class="category-option"><input type="checkbox" id="highContrast"><span>Повышенная контрастность</span></label><div class="tool-grid"><button id="exportButton" class="secondary-button">Скачать резервную копию</button><label class="secondary-button file-button">Восстановить из копии<input id="importFile" type="file" accept="application/json" hidden></label></div><p class="helper-text">Резервная копия хранит тексты, категории, связи, фото, хронологию и аудиозаписи. Берегите скачанный файл.</p></details>
+      <details class="settings-card"><summary>Настройки и копия архива</summary><label class="field-label" for="displayName">Как к вам обращаться?</label><input id="displayName" class="text-input" maxlength="60" value="Татьяна Николаевна"><button id="saveNameButton" class="secondary-button">Сохранить имя</button><label class="field-label" for="fontScale">Размер текста</label><select id="fontScale" class="text-input"><option value="normal">Обычный</option><option value="large">Крупный</option><option value="xlarge">Очень крупный</option></select><label class="category-option"><input type="checkbox" id="highContrast"><span>Повышенная контрастность</span></label><div class="tool-grid"><button id="exportButton" class="secondary-button">Скачать резервную копию</button><label class="secondary-button file-button">Восстановить из копии<input id="importFile" type="file" accept="application/json" hidden></label></div><p class="helper-text">Резервная копия хранит тексты, категории, связи, фото, хронологию, аудиозаписи, семейное древо и книгу PDF. Берегите скачанный файл.</p></details>
       <p class="privacy-note"><span aria-hidden="true">🔒</span> Сейчас записи хранятся в этом браузере. Скачайте резервную копию в настройках, чтобы перенести записи на другой телефон.</p>
     </section>
 

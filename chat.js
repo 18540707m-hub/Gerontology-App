@@ -1,35 +1,33 @@
 (() => {
-  const button = document.createElement('button');
-  button.className = 'secondary-button chat-launch';
-  button.textContent = '✧ Разговор с ИИ';
-  document.querySelector('#homeView .choice-grid').after(button);
-  const dialog = document.createElement('dialog');
+  const dialog = document.createElement('section');
   dialog.className = 'family-chat';
   dialog.innerHTML = `
-    <header><h2>Разговор с ИИ</h2><button type="button" class="chat-close" aria-label="Закрыть">×</button></header>
-    <p class="chat-note">Можно поговорить о любой теме или провести бережное интервью. При отправке OpenAI получает ваше сообщение и недавние реплики. Записи прикрепляются отдельно.</p>
-    <label class="chat-mode-label">Режим разговора <select class="chat-mode"><option value="free">Свободный разговор</option><option value="interview">Интервью о жизни</option></select></label>
-    <details class="chat-character"><summary>Как общается помощник</summary><p>Как внимательный журналист и биограф. Обращается на «вы», слушает без осуждения, задаёт по одному открытому вопросу в интервью. Уважает паузы и право не отвечать. Не придумывает факты и принимает поправки. В свободном разговоре отвечает на выбранную вами тему без обязательных вопросов.</p></details>
-    <details class="chat-settings"><summary>Подключение и код доступа</summary>
-      <label>Адрес сервера чата <input class="chat-endpoint" type="url" placeholder="https://название.аккаунт.workers.dev"></label>
-      <label>Семейный код доступа <input class="chat-code" type="password" autocomplete="off" placeholder="Код от владельца дневника"></label>
-      <p class="chat-note">Код хранится только до закрытия страницы. Для GitHub Pages нужен адрес Cloudflare Workers или Vercel.</p>
-      <button type="button" class="chat-connect">Сохранить подключение</button>
-    </details>
     <div class="chat-log" role="log" aria-live="polite"></div>
-    <details class="chat-memory"><summary>Добавить воспоминание к вопросу</summary>
-      <select class="chat-select" aria-label="Выберите воспоминание"></select>
-      <button type="button" class="chat-attach">Добавить в поле ввода</button>
-      <button type="button" class="chat-attach-audio">Добавить голосовую запись</button>
-    </details>
-    <div class="chat-media"><label>Прикрепить аудио или видео до 2 МБ <input class="chat-file" type="file" accept="audio/*,video/mp4,video/webm"></label>
-      <p class="chat-file-name chat-note"></p><button type="button" class="chat-remove-file" hidden>Убрать файл</button>
-      <label class="chat-consent" hidden><input type="checkbox"> Разрешаю отправить выбранную запись через сервер чата в OpenAI для ответа</label>
-    </div>
-    <form><label for="familyChatInput">Ваше сообщение</label><textarea id="familyChatInput" maxlength="2000" rows="3" placeholder="Например, поговорим о книгах"></textarea>
+    <form><label for="familyChatInput">Ваш ответ Джону</label><textarea id="familyChatInput" maxlength="2000" rows="3" placeholder="Напишите Джону…"></textarea>
       <div class="chat-actions"><button type="submit" class="chat-send">Отправить</button><button type="button" class="chat-clear">Новый разговор</button></div>
-    </form><p class="chat-status" role="status"></p>`;
-  document.body.append(dialog);
+    </form><p class="chat-privacy">Сообщения передаются через выбранный сервер в OpenAI.</p><p class="chat-status" role="status"></p>
+    <details class="chat-options"><summary>Параметры разговора</summary>
+      <p class="chat-note">При отправке сообщение и недавние реплики передаются через выбранный сервер в OpenAI. Записи прикрепляются отдельно.</p>
+      <label class="chat-mode-label">Режим разговора <select class="chat-mode"><option value="free">Свободный разговор</option><option value="interview">Интервью о жизни</option></select></label>
+      <details class="chat-character"><summary>Как общается Джон</summary><p>Как внимательный журналист и биограф. Обращается на «вы», слушает без осуждения, задаёт по одному открытому вопросу в интервью. Уважает паузы и право не отвечать. Не придумывает факты и принимает поправки. В свободном разговоре отвечает на выбранную вами тему без обязательных вопросов.</p></details>
+      <details class="chat-settings"><summary>Подключение и код доступа</summary>
+        <label>Адрес сервера чата <input class="chat-endpoint" type="url" placeholder="https://название.аккаунт.workers.dev"></label>
+        <label>Семейный код доступа <input class="chat-code" type="password" autocomplete="off" placeholder="Код от владельца дневника"></label>
+        <p class="chat-note">Код хранится только до закрытия страницы.</p>
+        <button type="button" class="chat-connect">Сохранить подключение</button>
+      </details>
+      <details class="chat-memory"><summary>Добавить воспоминание</summary>
+        <select class="chat-select" aria-label="Выберите воспоминание"></select>
+        <button type="button" class="chat-attach">Добавить в поле ввода</button>
+        <button type="button" class="chat-attach-audio">Добавить голосовую запись</button>
+      </details>
+      <details class="chat-media"><summary>Прикрепить аудио или видео</summary>
+        <label>Запись до 2 МБ <input class="chat-file" type="file" accept="audio/*,video/mp4,video/webm"></label>
+        <p class="chat-file-name chat-note"></p><button type="button" class="chat-remove-file" hidden>Убрать файл</button>
+        <label class="chat-consent" hidden><input type="checkbox"> Разрешаю отправить запись через сервер чата в OpenAI</label>
+      </details>
+    </details>`;
+  document.querySelector('#homeChat').append(dialog);
   const q = s => dialog.querySelector(s);
   const log=q('.chat-log'), status=q('.chat-status'), input=q('textarea'), code=q('.chat-code'), endpoint=q('.chat-endpoint');
   let messages = [], busy = false, attachment = null;
@@ -50,14 +48,13 @@
     const p=document.createElement('p'); p.className=`chat-bubble ${role}`;
     p.textContent=text; log.append(p); log.scrollTop=log.scrollHeight;
   }
-  function greet(){log.replaceChildren();bubble('assistant','Здравствуйте, я Джон. Моя миссия — помогать вам работать над семейным архивом. Мы можем записать историю или просто поговорить.');}
+  function greet(){log.replaceChildren();}
   greet();
   async function loadMemories() {
     const select=q('.chat-select'); select.replaceChildren(new Option('Выберите историю',''));
     try { for (const e of await getAllRecords()) if (e.text || e.audio) select.add(new Option(e.title || (e.text || 'Голосовая запись').slice(0,55),e.id)); } catch (_) {}
   }
-  button.onclick=() => { dialog.showModal(); loadMemories(); if (!code.value || (pages && !endpoint.value)) q('.chat-settings').open=true; };
-  q('.chat-close').onclick=() => dialog.close();
+  q('.chat-memory').addEventListener('toggle',()=>{if(q('.chat-memory').open)loadMemories();});
   q('.chat-connect').onclick=() => {
     try { const url=base(); if (!code.value.trim()) throw new Error('Введите семейный код доступа.');
       try { localStorage.setItem('family-chat-endpoint',endpoint.value.trim()); } catch (_) {}
@@ -124,7 +121,7 @@
     const text=input.value.trim() || (attachment?'Помоги понять содержание выбранной записи.':''); if (!text) return;
     if (attachment && !q('.chat-consent input').checked) {status.textContent='Сначала разрешите отправку выбранной записи.';return;}
     let url; try { url=base(); if (!code.value.trim()) throw new Error('Введите семейный код в настройках подключения.'); }
-    catch (err) { status.textContent=err.message; q('.chat-settings').open=true; return; }
+    catch (err) { status.textContent=err.message; q('.chat-options').open=true; q('.chat-settings').open=true; return; }
     const outgoing=[...messages,{role:'user',content:text}].slice(-9);
     busy=true; mode.disabled=true; q('.chat-send').disabled=true; status.textContent='Помощник отвечает…';
     try {
