@@ -22,7 +22,7 @@ jobs:
       - name: Prepare static site
         run: |
           mkdir -p _site/icons
-          cp index.html app.js styles.css manifest.webmanifest sw.js _site/
+          cp index.html app.js styles.css manifest.webmanifest sw.js chat.js chat.css _site/
           cp icons/* _site/icons/
       - uses: actions/upload-pages-artifact@v3
         with:
