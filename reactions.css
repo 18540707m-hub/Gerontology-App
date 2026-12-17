@@ -5,3 +5,5 @@
 .memory-comment p{margin:.25rem 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .memory-comment-form:not([hidden]){display:flex;flex-direction:column;gap:.5rem;align-items:flex-start}
 .guide-workshop p{line-height:1.45}
+
+.john-voice-control,[data-john-read]{display:none!important}
