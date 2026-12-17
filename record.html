@@ -12,7 +12,8 @@
   <link rel="stylesheet" href="chat.css">
   <link rel="stylesheet" href="map.css?v=25">
   <link rel="stylesheet" href="focus-ui.css?v=29">
-  <link rel="stylesheet" href="tour.css?v=29">
+  <link rel="stylesheet" href="tour.css?v=30">
+  <link rel="stylesheet" href="john-avatar.css?v=30">
 </head>
 <body>
   <main class="app-shell">
@@ -25,7 +26,8 @@
     <section id="homeView" class="view">
       <div class="welcome-card">
         <h2>Здравствуйте,<br><span id="userNameGreeting">Татьяна Николаевна</span>!</h2>
-        <div class="john-intro"><span class="john-name">Джон</span><p>Здравствуйте, я Джон. Помогу вам собрать семейный архив.</p></div>
+        <div class="john-intro-row"><john-avatar></john-avatar><div class="john-intro"><span class="john-name">Джон</span><p>Здравствуйте, я Джон. Помогу вам собрать семейный архив.</p></div></div>
+        <button class="john-voice-control" type="button" data-john-voice aria-pressed="false">Включить голос</button><span class="john-voice-status" data-john-voice-status></span><span class="john-voice-note">Голос браузера может использовать интернет.</span>
         <svg class="botanical" viewBox="0 0 180 210" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M48 201C76 159 96 112 113 29M73 160C50 151 38 132 32 111c25 5 44 22 45 41M87 132c26-1 48-17 63-38-27 2-48 16-59 33M99 99C78 90 70 72 68 53c21 9 34 25 34 40M108 63c22-6 36-20 45-39-23 6-36 21-43 34M113 30c-8-11-7-21-3-29 8 8 10 19 3 29"/><path d="M39 121l35 34m66-53-48 27M74 63l25 33m45-63-33 27" opacity=".55"/><path d="M151 150v15m-7-7h14M37 50v12m-6-6h12M139 76v8m-4-4h8" opacity=".65"/></g></svg>
       </div>
       <div class="home-shortcuts"><button class="archive-shortcut" id="openLibraryButton" type="button"><span aria-hidden="true">▤</span> Личный архив</button>
@@ -171,11 +173,12 @@
     <footer class="app-footer">Истории семьи · Личный архив</footer>
   </main>
   <div id="toast" class="toast" role="status" aria-live="polite"></div><script src="app.js?v=29"></script><script src="family.js?v=19"></script>
-  <script src="composer.js?v=27"></script>
+  <script src="composer.js?v=30"></script>
   <script src="partial.js?v=25"></script>
-  <script src="reflection.js?v=23"></script>
-  <script type="module" src="map-view.js?v=29"></script>
-  <script src="tour.js?v=29"></script>
+  <script src="reflection.js?v=30"></script>
+  <script type="module" src="map-view.js?v=30"></script>
+  <script src="john-avatar.js?v=30"></script>
+  <script src="tour.js?v=30"></script>
 </body>
 </html>
 

@@ -12,3 +12,13 @@
 .guide-highlight{outline:2px solid #a2dfb6;outline-offset:3px}
 .life-context{border-left:3px solid #a2dfb6;background:#30283a;border-radius:.5rem;padding:.75rem .9rem;margin:.6rem 0 1rem}
 .life-context p{margin:.35rem 0 0;line-height:1.55}
+.guide-live{position:fixed;z-index:100;bottom:max(8px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);box-sizing:border-box;width:min(94vw,560px);max-height:38dvh;overflow:auto;background:#292232;color:#eee5f2;border:1px solid #816b95;border-radius:1.1rem;padding:.75rem 1rem;box-shadow:0 8px 30px #100d19bb}
+.guide-live-head{display:flex;align-items:center;gap:.55rem}
+.guide-live-head john-avatar{width:36px;height:36px}
+.guide-live h2{font-size:1.18rem;margin:.15rem 0}
+.guide-live p{font-size:.94rem;line-height:1.4;margin:.25rem 0}
+.guide-live .guide-actions{margin-top:.35rem}
+.guide-live .guide-actions button{font-size:.83rem;min-height:36px}
+.guide-active .app-shell{padding-bottom:43dvh}
+.guide-active .map-inspector[open]{position:fixed;z-index:40;top:5dvh;left:50%;right:auto;bottom:auto;transform:translateX(-50%);margin:0;max-height:51dvh;width:min(92vw,560px)}
+.guide-active .guide-highlight{outline:2px solid #a2dfb6;outline-offset:2px}
