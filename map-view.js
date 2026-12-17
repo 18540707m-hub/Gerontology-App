@@ -1,4 +1,4 @@
-import {relationNames,demoPeople,demoMemories,memoryGraph,familyGraph,graphPositions} from './map-data.js?v=25';
+import {relationNames,demoPeople,demoMemories,memoryGraph,familyGraph,graphPositions} from './map-data.js?v=29';
 import {drawTimeline,highlightTimeline} from './timeline.js?v=25';
 import {photoElement,photoCredit} from './media.js?v=25';
 import {buildTemporalModel} from './temporal-model.js?v=24';
@@ -67,7 +67,13 @@ function inspectMemory(id){
   const n=graph.nodes.find(x=>x.id===id);if(!n)return;
   inspector.replaceChildren();
   const close=node('button','text-button','Закрыть');close.type='button';close.onclick=()=>inspector.close();
-  inspector.append(close,node('h3','',n.label));
+  inspector.append(close);
+  if(demo&&n.entry?.lifeContext){
+    const context=node('section','life-context');
+    context.append(node('span','life-context-label','Из жизни Веры'+(n.year?' · '+n.year:'')),node('p','',n.entry.lifeContext));
+    inspector.append(context);
+  }
+  inspector.append(node('h3','',n.label));
   if(n.year)inspector.append(node('p','helper-text',String(n.year)));
   inspector.append(node('p','map-detail-text',n.detail||(n.entry?.kind==='audio'?'Голосовое воспоминание.':n.entry?.partial?'Пока сохранены отдельные детали.':'Текст не добавлен.')));
   const photos=n.entry?.demoPhoto?[n.entry]:((n.entry?.images||[]).map(im=>({images:[im]})));
@@ -473,3 +479,14 @@ by('openDemoMap').onclick=()=>openMap('memories',true);
 by('entryMapButton').onclick=()=>openMap('memories',false,activeEntryId);
 
 
+
+// Guided examples never read or modify the personal archive.
+window.tourOpenMap=async()=>{if(inspector.open)inspector.close();await openMap('memories',true,'m1');};
+window.tourOpenMemory=async(showLinks=false)=>{
+  if(inspector.open)inspector.close();
+  await openMap('memories',true,'m1');inspectMemory('m1');
+  if(showLinks){const toggle=[...inspector.querySelectorAll('button')].find(b=>b.textContent==='Связанные воспоминания');toggle?.click();}
+};
+window.tourOpenSpatial=async()=>{if(inspector.open)inspector.close();await openMap('memories',true,'m1');await changeMode('spatial');};
+window.tourOpenFamily=async()=>{if(inspector.open)inspector.close();await openMap('family',true,'p5');};
+window.tourFinish=()=>{if(inspector.open)inspector.close();active=false;cancelAnimationFrame(frame);showView('homeView');};

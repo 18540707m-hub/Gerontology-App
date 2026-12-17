@@ -1,0 +1,14 @@
+.home-shortcuts{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}
+.tour-replay{background:none;border:0;color:#d7b5e5;font:inherit;font-size:.85rem;text-decoration:underline;text-underline-offset:3px;padding:.45rem 0;cursor:pointer}
+.guide-dialog{box-sizing:border-box;width:min(92vw,540px);max-height:85dvh;overflow:auto;background:#292232;color:#eee5f2;border:1px solid #695779;border-radius:1.25rem;padding:1.35rem;box-shadow:0 16px 55px #100d19aa}
+.guide-dialog::backdrop{background:#100d1977}
+.guide-dialog h2{font-size:clamp(1.45rem,5vw,2rem);margin:.25rem 0 .65rem}
+.guide-dialog p{font-size:1rem;line-height:1.55;margin:.55rem 0}
+.guide-dialog .guide-kicker,.life-context-label{font-size:.78rem;font-weight:700;letter-spacing:.06em;color:#a2dfb6}
+.guide-actions{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;margin-top:1rem}
+.guide-actions button{min-height:44px}
+.guide-step{position:fixed;inset:auto 0 max(12px,env(safe-area-inset-bottom));margin:0 auto;max-height:42dvh}
+.guide-step::backdrop{background:#100d192f}
+.guide-highlight{outline:2px solid #a2dfb6;outline-offset:3px}
+.life-context{border-left:3px solid #a2dfb6;background:#30283a;border-radius:.5rem;padding:.75rem .9rem;margin:.6rem 0 1rem}
+.life-context p{margin:.35rem 0 0;line-height:1.55}
