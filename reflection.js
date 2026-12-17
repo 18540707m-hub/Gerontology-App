@@ -32,7 +32,7 @@
       диалог:turns.filter(t=>t.answer).slice(-2).map(t=>({вопрос:clip(t.question,90),ответ:clip(t.answer,140)})),
       другие_записи:contextFor(e,entries).slice(0,2).map(x=>({...x,фрагмент:clip(x.фрагмент,105),ответы:x.ответы.map(a=>clip(a,85))}))};
     let content=instruction+JSON.stringify(data);
-    while(content.length>1900){
+    while(content.length>1800){
       if(data.другие_записи.length>1)data.другие_записи.pop();
       else if(data.запись.текст.length>180)data.запись.текст=data.запись.текст.slice(0,Math.floor(data.запись.текст.length*.8));
       else if(data.диалог.length>1)data.диалог.shift();
@@ -41,21 +41,26 @@
       else throw Error('context');
       content=instruction+JSON.stringify(data);
     }
-    const response=await fetch('https://family-archive-chat.12478.workers.dev/api/public-chat',{
-      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'interview',messages:[{role:'user',content}]}),
-      signal:AbortSignal.timeout(30000)
-    });
-    if(!response.ok)throw Error('API');
-    const result=await response.json();
-    const q=String(result.answer||'').trim().replace(/^(Джон|Вопрос)\s*:\s*/i,'');
-    if(q.length>260||!q.endsWith('?')||(q.match(/\?/g)||[]).length!==1||
-      /как вы (сейчас|сегодня|теперь) относитесь к|в ваших чувствах или мыслях|отношени[ея] к (тому|этому) снегу/i.test(q))throw Error('question');
-    return q;
+    for(let attempt=0;attempt<2;attempt++){
+      const response=await fetch('https://family-archive-chat.12478.workers.dev/api/public-chat',{
+        method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'interview',messages:[{role:'user',content}]}),
+        signal:AbortSignal.timeout(30000)
+      });
+      if(!response.ok)throw Error('API');
+      const result=await response.json();
+      const q=String(result.answer||'').trim().replace(/^(Джон|Вопрос)\s*:\s*/i,'');
+      const weak=/как вы (сейчас|сегодня|теперь) относитесь к|в ваших чувствах или мыслях|важным или значимым|отношени[ея] к (тому|этому) снегу/i.test(q);
+      if(q.length<=260&&q.endsWith('?')&&(q.match(/\?/g)||[]).length===1&&!weak)return q;
+      content='Спроси о конкретном человеческом переживании или отношениях из записи. Например, «Какими вам запомнились отношения с бабушкой в те годы?» при упоминании бабушки. Избегай общих вопросов о важности.\n'+content;
+      if(content.length>2000)throw Error('question');
+    }
+    throw Error('question');
   }
   function fallback(e,turns){
     if(turns.some(t=>t.answer))return ['Что из рассказанного вам особенно хочется передать близким?','Как вы сами изменились с того времени?','Что ещё из того периода вам вспоминается вместе с этим?'][turns.filter(t=>t.answer).length%3];
     const s=norm([e.title,e.text,...(e.people||[]).map(p=>p.name)].join(' '));
-    if(/бабуш|дедуш|прабаб|прадед/.test(s))return 'Как вы себя чувствовали рядом с ними в то время?';
+    if(/бабуш/.test(s))return 'Какими вам запомнились отношения с бабушкой в те годы?';
+    if(/дедуш/.test(s))return 'Что вам особенно запомнилось в общении с дедушкой?';
     if(/мама|папа|матер|отец/.test(s))return 'Что вам особенно запомнилось в ваших отношениях в те годы?';
     if(/школ|учеб|университет|студент/.test(s))return 'Каким человеком вы себя ощущали в те годы?';
     return 'Какие чувства из того времени вам особенно запомнились?';
