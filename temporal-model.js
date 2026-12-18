@@ -11,7 +11,7 @@ export function buildTemporalModel(graph,relation='same_person'){
   const undatedX=last===null?0:xForYear(last)+3.5;
   const normalize=s=>String(s||'').trim().toLocaleLowerCase('ru-RU').replace(/ё/g,'е').replace(/\s+/g,' ');
   const keys=n=>relation==='same_place'?[normalize(n.entry?.place)].filter(Boolean):
-    (n.entry?.people||[]).map(p=>normalize(p.name)).filter(Boolean);
+    relation==='same_person'?(n.entry?.people||[]).map(p=>normalize(p.name)).filter(Boolean):[];
   const frequency=new Map();
   for(const n of ordered)for(const key of new Set(keys(n)))frequency.set(key,(frequency.get(key)||0)+1);
   const primary=n=>keys(n).sort((a,b)=>(frequency.get(b)||0)-(frequency.get(a)||0)||a.localeCompare(b,'ru'))[0]||'';
