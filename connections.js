@@ -1,0 +1,90 @@
+(() => {
+  const make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;};
+  const norm=s=>String(s||'').toLocaleLowerCase('ru-RU').replace(/ё/g,'е').trim().replace(/\s+/g,' ');
+  const stop=new Set(('когда тогда потом очень просто чтобы потому также только этого этому было были была были меня меня моих моей мою мои наши наша наши свое свои своим было этот эта это этой этом него него она они тебе тебя себе для который которая которые всегда снова время год года году лет тоже даже одна один домой дома там тут вот как мне нас мы вы они уже еще если где был были мне моя мой наш у нас про после перед через').split(/\s+/));
+  const words=e=>new Set((norm([e.title,e.text].join(' ')).match(/[а-яa-z]{5,}/g)||[]).filter(w=>!stop.has(w)));
+  const title=e=>String(e.title||e.text||'Воспоминание').trim().split(/[.!?\n]/)[0].slice(0,55);
+  function candidates(entry,entries){
+    const names=e=>(e.people||[]).map(p=>norm(p.name)).filter(Boolean);
+    const existing=new Set((entry.relations||[]).map(r=>r.to)),dismissed=new Set(entry.dismissedConnections||[]);
+    const aWords=words(entry),aNames=names(entry),place=norm(entry.place);
+    return entries.filter(e=>e.id!==entry.id&&!existing.has(e.id)&&!dismissed.has(e.id)&&!(e.dismissedConnections||[]).includes(entry.id)).map(e=>{
+      const person=aNames.find(n=>names(e).includes(n));
+      const samePlace=place&&place===norm(e.place);
+      const common=[...words(e)].filter(w=>aWords.has(w)).filter(w=>!aNames.some(n=>n.split(' ').includes(w)));
+      const years=Number.isInteger(+entry.year)&&entry.year&&Number.isInteger(+e.year)&&e.year?Math.abs(+entry.year-+e.year):Infinity;
+      if(!person&&!samePlace&&common.length<2)return null;
+      const type=person?'same_person':samePlace?'same_place':'related_theme';
+      const score=(person?8:0)+(samePlace?5:0)+Math.min(common.length,4)+(years<=5?1:0);
+      const display=person?(entry.people||[]).find(p=>norm(p.name)===person)?.name:entry.place;
+      const question=person?'В обеих историях встречается «'+display+'». Что вам вспоминается об этом человеке в обеих историях?':
+        samePlace?'Обе истории происходят в месте «'+display+'». Что связывает их для вас?':
+        'В этих историях есть общие детали. Как вы сами связали бы эти моменты?';
+      return {entry:e,type,score,question,reason:person?'Общий человек · '+display:samePlace?'Общее место · '+display:'Общие слова · '+common.slice(0,3).join(', ')};
+    }).filter(Boolean).sort((a,b)=>b.score-a.score||String(a.entry.id).localeCompare(String(b.entry.id)));
+  }
+  async function change(aId,bId,type,note,demo,entries,dismiss){
+    const pair=demo?[entries.find(e=>e.id===aId),entries.find(e=>e.id===bId)]:await Promise.all([getRecord(aId),getRecord(bId)]);
+    if(pair.some(e=>!e))throw Error('missing');
+    for(const [i,e] of pair.entries()){
+      const other=pair[1-i].id;
+      if(dismiss){e.dismissedConnections=[...new Set([...(e.dismissedConnections||[]),other])];}
+      else{
+        e.relations=[...(e.relations||[])];
+        if(!e.relations.some(r=>r.to===other&&r.type===type))e.relations.push({to:other,type,note:note||'',createdAt:Date.now()});
+      }
+      e.updatedAt=Date.now();
+    }
+    if(!demo){
+      // Commit both sides together so a failed write cannot leave a one-way link.
+      await new Promise((resolve,reject)=>{
+        const tx=db.transaction('entries','readwrite'),store=tx.objectStore('entries');
+        pair.forEach(e=>store.put(e));tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
+      });
+    }
+    window.dispatchEvent(new CustomEvent('memory:connections-changed',{detail:{demo}}));
+  }
+  function mount(host,entry,demo,options={}){
+    const box=make('details','connection-suggestions'),summary=make('summary','','Джон · найти связь с другой историей');
+    const body=make('div','connection-body');box.append(summary,body);host.append(box);
+    let entries=[],current=null,loading=false;
+    function paint(message=''){
+      body.replaceChildren();if(message)body.append(make('p','helper-text',message));
+      current=candidates(entries.find(e=>e.id===entry.id)||entry,entries)[0]||null;
+      if(!current){body.append(make('p','helper-text','Пока нет достаточно ясных совпадений. Можно вернуться позже.'));return;}
+      const c=current;
+      body.append(make('p','reflection-john','Джон · '+c.question),make('p','helper-text','Возможная связь с «'+title(c.entry)+'» · '+c.reason));
+      const note=make('textarea','text-area compact');note.rows=2;note.maxLength=1000;note.placeholder='Что их связывает? Можно оставить заметку';note.setAttribute('aria-label','Заметка о связи');
+      const save=make('button','secondary-button','Связать записи'),skip=make('button','text-button','Пока не связывать');
+      save.type=skip.type='button';
+      async function act(dismiss){
+        save.disabled=skip.disabled=true;
+        try{await change(entry.id,c.entry.id,c.type,note.value.trim(),demo,entries,dismiss);paint(dismiss?'Предложение скрыто.':'Связь сохранена.');}
+        catch(_){body.append(make('p','helper-text','Не удалось сохранить. Попробуйте ещё раз.'));save.disabled=skip.disabled=false;}
+      }
+      save.onclick=()=>act(false);skip.onclick=()=>act(true);body.append(note,save,skip);
+    }
+    async function load(){
+      if(loading)return;loading=true;
+      try{entries=demo?(options.contextEntries||[]):await getAllRecords();paint();}
+      catch(_){body.replaceChildren(make('p','helper-text','Не удалось прочитать архив.'));loading=false;}
+    }
+    box.hidden=true;
+    async function prepare(){
+      await load();
+      if(!entries.length)return;
+      const available=candidates(entries.find(e=>e.id===entry.id)||entry,entries).length>0;
+      box.hidden=!available;
+      if(available){summary.textContent='Джон предлагает связь';if(options.start)box.open=true;}
+    }
+    box.ontoggle=()=>{if(box.open)load();};
+    prepare();
+  }
+  // Both the map and the personal record use this shared reflection entry point.
+  const original=window.mountReflection;
+  if(original)window.mountReflection=(host,entry,demo=false,options={})=>{
+    const result=original(host,entry,demo,options);
+    mount(host,entry,demo,options);return result;
+  };
+  window.MemoryConnections={candidates};
+})();
