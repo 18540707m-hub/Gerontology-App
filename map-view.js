@@ -1,7 +1,7 @@
-import {relationNames,demoPeople,demoMemories,memoryGraph,familyGraph,graphPositions} from './map-data.js?v=29';
+import {relationNames,demoPeople,demoMemories,memoryGraph,familyGraph,graphPositions} from './map-data.js?v=37';
 import {drawTimeline,highlightTimeline} from './timeline.js?v=25';
 import {photoElement,photoCredit} from './media.js?v=25';
-import {buildTemporalModel} from './temporal-model.js?v=24';
+import {buildTemporalModel} from './temporal-model.js?v=37';
 const by=id=>document.getElementById(id);
 const node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
 const guideAction=(type,id)=>{if(demo&&window.veraGuideActive)window.dispatchEvent(new CustomEvent('vera:action',{detail:{type,id}}));};
@@ -123,6 +123,8 @@ function inspectMemory(id){
     for(const other of linked.values()){
       const b=node('button','map-list-item',other.label);b.type='button';
       b.onclick=()=>{selectNode(other.id);inspectMemory(other.id);};detail.append(b);
+      const note=(n.entry?.relations||[]).find(r=>r.to===other.id&&r.note)?.note;
+      if(note)detail.append(node('p','helper-text','Заметка о связи · '+note));
     }
     inspector.append(toggle,detail);
   }
@@ -133,7 +135,7 @@ function inspectMemory(id){
     target.append(new Option('Выберите воспоминание',''));
     for(const other of graph.nodes)if(other.id!==id)target.append(new Option(other.label,other.id));
     const type=node('select','text-input');type.setAttribute('aria-label','Тип связи');
-    type.append(new Option('О том же человеке','same_person'),new Option('О том же месте','same_place'));
+    type.append(new Option('О том же человеке','same_person'),new Option('О том же месте','same_place'),new Option('Общая тема','related_theme'));
     const save=node('button','secondary-button','Сохранить связь');save.type='submit';
     form.append(target,type,save);
     toggle.onclick=()=>{form.hidden=!form.hidden;toggle.setAttribute('aria-expanded',String(!form.hidden));};
@@ -149,6 +151,8 @@ function inspectMemory(id){
     };
     actions.append(toggle,form);
   }
+  const suggestion=actions.querySelector('.connection-suggestions');
+  if(suggestion)inspector.append(suggestion);
   inspector.append(actions);
   if(!inspector.open){if(demo&&window.veraGuideActive)inspector.show();else inspector.showModal();}
   guideAction('memory',id);
@@ -529,3 +533,9 @@ window.applyVeraWorkshop=stage=>{
   applyWorkshop(stage);window.MemoryNotes?.setStage(stage);
   if(demo&&scope==='memories'){selected='m6';updateGraph();}
 };
+
+window.addEventListener('memory:connections-changed',async e=>{
+  if(!active||scope!=='memories'||demo!==e.detail.demo)return;
+  if(!demo)realEntries=await getAllRecords();
+  updateGraph();
+});
