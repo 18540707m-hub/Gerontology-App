@@ -1,5 +1,5 @@
 (() => {
-  const key='family-archive-interactive-introduction-v4';
+  const key=(window.TatianaProfile?.prefix||'')+'family-archive-interactive-introduction-v4';
   const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e;};
   const introDialog=make('dialog','guide-dialog guide-intro');introDialog.setAttribute('aria-labelledby','guideIntroTitle');
   const panel=make('aside','guide-live hidden');panel.setAttribute('aria-label','Интерактивное обучение');panel.setAttribute('aria-live','polite');
@@ -9,7 +9,7 @@
   const markSeen=()=>{seen=true;try{localStorage.setItem(key,'done');}catch(_){}};
   const clearHighlight=()=>{highlight?.classList.remove('guide-highlight');highlight=null;};
   const action=(text,fn,cls='text-button')=>{const b=make('button',cls,text);b.type='button';b.onclick=fn;return b;};
-  const transcripts={"intro": "Здравствуйте! Я Джон. Я помогу вам собрать семейный архив. Буду слушать ваши рассказы, задавать бережные вопросы и помогать связывать воспоминания в историю вашей жизни. Вы сами решаете, о чём говорить и сколько подробностей оставить. Записи и фотографии хранятся в этом браузере. При обращении к Джону отправленное сообщение передаётся через сервер в OpenAI. Давайте вместе попробуем карту и семейное древо на вымышленной истории Веры.", "step-0": "Откройте воспоминание. Нажмите на любое воспоминание Веры на шкале или в списке под картой.", "step-1": "Посмотрите связи. В открытой истории нажмите «Связанные воспоминания». Если связей нет, можно пропустить этот шаг.", "step-2": "Попробуйте три дэ. Закройте воспоминание и нажмите три дэ внутри карты. Попробуйте повернуть карту пальцем или мышью.", "step-3": "Откройте древо Веры. Нажмите «Ещё», затем «Древо Веры». Здесь собраны её родственники и поколения.", "step-4": "Выберите родственника. Нажмите на имя в древе. Откроются сведения об этом человеке.", "step-5": "Теперь ваша очередь. Вы познакомились с картой. Вернитесь на главный экран, чтобы записать свою историю."};
+  const transcripts={"intro": "Здравствуйте! Я Джон. Я помогу вам собрать семейный архив. Буду слушать ваши рассказы, задавать бережные вопросы и помогать связывать воспоминания в историю вашей жизни. Вы сами решаете, о чём говорить и сколько подробностей оставить. Записи и фотографии хранятся в этом браузере. При обращении к Джону отправленное сообщение передаётся через сервер в OpenAI. Давайте вместе попробуем карту и семейное древо на вымышленной истории Веры.", "step-0": "Откройте воспоминание. Нажмите на любое воспоминание Веры на шкале или в списке под картой.", "step-1": "Посмотрите связи. В открытой истории нажмите «Связанные воспоминания». Если связей нет, можно пропустить этот шаг.", "step-2": "Попробуйте 3D. Закройте воспоминание и нажмите 3D внутри карты. Попробуйте повернуть карту пальцем или мышью.", "step-3": "Откройте древо Веры. Нажмите «Ещё», затем «Древо Веры». Здесь собраны её родственники и поколения.", "step-4": "Выберите родственника. Нажмите на имя в древе. Откроются сведения об этом человеке.", "step-5": "Теперь ваша очередь. Вы познакомились с картой. Вернитесь на главный экран, чтобы записать свою историю."};
   function media(clip){
     const box=make('div','john-media');
     const text=transcripts[clip];
@@ -93,6 +93,6 @@
   introDialog.addEventListener('cancel',e=>{e.preventDefault();finish();});
   document.addEventListener('DOMContentLoaded',()=>{
     document.getElementById('startTour').onclick=intro;
-    if(!hasSeen())intro();
+    (window.TatianaProfile?.whenReady||Promise.resolve()).then(()=>{if(!hasSeen())intro();});
   });
 })();
