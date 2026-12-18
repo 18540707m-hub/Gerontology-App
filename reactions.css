@@ -7,3 +7,8 @@
 .guide-workshop p{line-height:1.45}
 
 .john-voice-control,[data-john-read]{display:none!important}
+
+.connection-suggestions{margin:.75rem 0;border-top:1px solid #554861;padding:.6rem 0}
+.connection-suggestions summary{cursor:pointer;color:#c6e5ce;font-weight:600}
+.connection-body{display:flex;flex-direction:column;align-items:flex-start;gap:.5rem;padding:.5rem 0}
+.connection-body textarea{width:100%;box-sizing:border-box}
