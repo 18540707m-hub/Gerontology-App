@@ -10,7 +10,7 @@ export function drawTimeline(host,model,edges,selected,onSelect){
     if(lane<0)lane=lanes.length;
     lanes[lane]=x+card;cards.push({item,x,y:40+lane*132});
   }
-  const width=Math.max(320,...cards.map(c=>c.x+card+18));
+  const width=Math.max(320,pad+(model.maxX-model.minX)*ratio+card/2+18,...cards.map(c=>c.x+card+18));
   const inner=document.createElement('div');inner.className='memory-time-inner';
   inner.style.width=width+'px';inner.style.height=(44+lanes.length*132)+'px';
   const axis=document.createElement('div');axis.className='memory-time-axis';inner.append(axis);
