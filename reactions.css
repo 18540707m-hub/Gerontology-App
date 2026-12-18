@@ -12,3 +12,14 @@
 .connection-suggestions summary{cursor:pointer;color:#c6e5ce;font-weight:600}
 .connection-body{display:flex;flex-direction:column;align-items:flex-start;gap:.5rem;padding:.5rem 0}
 .connection-body textarea{width:100%;box-sizing:border-box}
+.map-period{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;margin:.55rem 0}
+.map-period select,.map-period input{width:auto;max-width:12rem}
+.map-period label[hidden]{display:none}
+.family-2d{border:1px solid #766583;border-radius:1rem;background:#eee5d7;color:#302638;max-height:65vh;overscroll-behavior:contain}
+.family-tree-canvas{background-image:radial-gradient(#b9a895 0.7px,transparent 0.7px);background-size:20px 20px}
+.family-line{stroke:#80698b;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+.family-line.partner{stroke:#54816a;stroke-dasharray:none;stroke-width:2.6}
+.family-2d-person{width:180px;height:60px;min-height:60px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;background:#fff8ed;color:#352b3b;border:1px solid #a48ca6;border-radius:.6rem;box-shadow:0 2px 5px #4b354522}
+.family-2d-person strong{font-size:.86rem;line-height:1.15}
+.family-2d-person small{font-size:.72rem;color:#65576a}
+.family-2d-person[aria-pressed=true]{background:#dcebdc;color:#263b2b;border-color:#54816a}

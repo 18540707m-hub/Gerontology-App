@@ -1,12 +1,12 @@
 import {relationNames,demoPeople,demoMemories,memoryGraph,familyGraph,graphPositions} from './map-data.js?v=37';
-import {drawTimeline,highlightTimeline} from './timeline.js?v=25';
+import {drawTimeline,highlightTimeline} from './timeline.js?v=39';
 import {photoElement,photoCredit} from './media.js?v=25';
-import {buildTemporalModel} from './temporal-model.js?v=37';
+import {buildTemporalModel} from './temporal-model.js?v=39';
 const by=id=>document.getElementById(id);
 const node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
 const guideAction=(type,id)=>{if(demo&&window.veraGuideActive)window.dispatchEvent(new CustomEvent('vera:action',{detail:{type,id}}));};
 const norm=s=>String(s||'').trim().toLocaleLowerCase('ru-RU').replace(/ё/g,'е').replace(/\s+/g,' ');
-let mode='spatial';
+let mode='spatial',period=null,periodChoice='all';
 let demo=false,scope='memories',relation='same_person',selected=null,back='libraryView',graph={nodes:[],edges:[]};
 let THREE,renderer,scene,camera,objects,ground,groundBounds,positions=new Map(),labels=[],frame=0,observer;
 const FLOOR_Y=-1.8,clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
@@ -19,15 +19,23 @@ function options(select,items,chosen){
 }
 function updateGraph(){
   const entries=demo?demoMemories:realEntries,people=demo?demoPeople:realPeople;
-  graph=scope==='family'?familyGraph(people):memoryGraph(entries,relation);
+  const full=scope==='family'?familyGraph(people):memoryGraph(entries,relation);
+  graph=full;
+  if(scope==='memories'&&period){
+    const nodes=full.nodes.filter(n=>Number.isInteger(+n.year)&&n.year&&+n.year>=period.start&&+n.year<=period.end);
+    const ids=new Set(nodes.map(n=>n.id));
+    graph={nodes,edges:full.edges.filter(e=>ids.has(e.a)&&ids.has(e.b))};
+  }
+  by('mapPeriodControls').classList.toggle('hidden',scope==='family');
+  refreshPeriodOptions(entries);
   if(!graph.nodes.some(n=>n.id===selected))selected=graph.nodes[0]?.id||null;
-  temporal=scope==='memories'?buildTemporalModel(graph,relation):null;
+  temporal=scope==='memories'?buildTemporalModel(graph,relation,period):null;
   positions=temporal?temporal.positions:graphPositions(graph,true);
   by('mapRelationWrap').classList.toggle('hidden',scope==='family');
   by('mapSubtitle').textContent=scope==='family'?'Линии показывают родителей, детей и партнёров.':'Вдоль пола идёт время. Линии соединяют воспоминания об одном человеке или месте. Записи без даты вынесены отдельно.';
   by('mapHeading').textContent=scope==='family'?(demo?'Семейное древо Веры':'Семейное древо'):'Карта во времени';
   by('showFamily').textContent=demo?'Древо Веры':'Семейное древо';
-  if(scope==='family')renderFamily2D();
+  if(scope==='family'){renderFamily2D();requestAnimationFrame(()=>centerFamily());}
   by('mapCount').textContent=graph.nodes.length+' узлов · '+graph.edges.length+' связей';
   by('mapDemoNotice').classList.toggle('hidden',!demo);
   by('mapTimelineSection').classList.toggle('hidden',scope!=='memories');
@@ -181,7 +189,7 @@ function renderSelection(){
 async function openMap(which='memories',isDemo=false,focus=null){
   const previous=views.find(v=>!$(v).classList.contains('hidden'))||'homeView';
   if(previous!=='mapView')back=previous==='familyView'?'homeView':previous;
-  demo=isDemo;scope=which;mode='spatial';relation='same_person';selected=focus||(which==='family'&&isDemo?'p5':null);
+  demo=isDemo;scope=which;mode=which==='family'?'timeline':'spatial';relation='same_person';period=null;periodChoice='all';selected=focus||(which==='family'&&isDemo?'p5':null);
   const token=++loading;
   try{
     if(!demo){[realEntries]=await Promise.all([getAllRecords()]);realPeople=(await getSetting('familyPeople'))?.value||[];}
@@ -434,29 +442,60 @@ function renderFamily2D(){
   if(!graph.nodes.length)return;
   const rows=new Map();
   for(const n of graph.nodes){if(!rows.has(n.level))rows.set(n.level,[]);rows.get(n.level).push(n);}
-  const levels=[...rows.keys()].sort((a,b)=>a-b),max=Math.max(...[...rows.values()].map(r=>r.length));
-  const width=Math.max(320,max*174+24),height=levels.length*102+20,coords=new Map();
+  const levels=[...rows.keys()].sort((a,b)=>a-b),card=180,gap=34,rowHeight=140;
+  const width=Math.max(320,Math.max(...[...rows.values()].map(r=>r.length))*(card+gap)+40);
+  const height=levels.length*rowHeight+30,coords=new Map();
   host.style.width=width+'px';host.style.height=height+'px';
   for(const [i,level] of levels.entries()){
     const row=rows.get(level).sort((a,b)=>(positions.get(a.id)?.[0]||0)-(positions.get(b.id)?.[0]||0));
-    row.forEach((n,j)=>coords.set(n.id,[width/2+(j-(row.length-1)/2)*174,42+i*102]));
+    row.forEach((n,j)=>coords.set(n.id,[width/2+(j-(row.length-1)/2)*(card+gap),45+i*rowHeight]));
   }
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
   svg.setAttribute('viewBox','0 0 '+width+' '+height);svg.setAttribute('aria-hidden','true');
-  for(const e of graph.edges){
-    const a=coords.get(e.a),b=coords.get(e.b);if(!a||!b)continue;
+  function path(d,kind){
     const line=document.createElementNS(svg.namespaceURI,'path');
-    const d=e.kind==='partner'?'M '+a[0]+' '+a[1]+' L '+b[0]+' '+b[1]:
-      'M '+a[0]+' '+(a[1]+24)+' V '+((a[1]+b[1])/2)+' H '+b[0]+' V '+(b[1]-24);
-    line.setAttribute('d',d);line.setAttribute('class','family-line '+e.kind);svg.append(line);
+    line.setAttribute('d',d);line.setAttribute('class','family-line '+kind);svg.append(line);
+  }
+  for(const e of graph.edges.filter(e=>e.kind==='partner')){
+    const a=coords.get(e.a),b=coords.get(e.b);if(!a||!b)continue;
+    const left=a[0]<b[0]?a:b,right=a[0]<b[0]?b:a;
+    path('M '+(left[0]+card/2)+' '+left[1]+' H '+(right[0]-card/2),'partner');
+  }
+  // Siblings with the same parents share one branch.
+  const families=new Map();
+  for(const n of graph.nodes){
+    const parents=graph.edges.filter(e=>e.kind==='parent'&&e.b===n.id&&coords.has(e.a)).map(e=>e.a).sort();
+    if(!parents.length)continue;
+    const key=parents.join('|');if(!families.has(key))families.set(key,{parents,children:[]});
+    families.get(key).children.push(n.id);
+  }
+  for(const {parents,children} of families.values()){
+    const ps=parents.map(id=>coords.get(id)),cs=children.map(id=>coords.get(id));
+    const top=Math.max(...ps.map(p=>p[1])),bottom=Math.min(...cs.map(p=>p[1]));
+    const bus=(top+bottom)/2+5;
+    const pair=ps.length===2&&Math.abs(ps[0][1]-ps[1][1])<1&&graph.edges.some(e=>e.kind==='partner'&&parents.includes(e.a)&&parents.includes(e.b));
+    const origin=ps.reduce((sum,p)=>sum+p[0],0)/ps.length;
+    if(pair)path('M '+origin+' '+top+' V '+bus,'parent');
+    else{
+      for(const p of ps)path('M '+p[0]+' '+(p[1]+30)+' V '+bus,'parent');
+      path('M '+Math.min(origin,...ps.map(p=>p[0]))+' '+bus+' H '+Math.max(origin,...ps.map(p=>p[0])),'parent');
+    }
+    path('M '+Math.min(origin,...cs.map(p=>p[0]))+' '+bus+' H '+Math.max(origin,...cs.map(p=>p[0])),'parent');
+    for(const c of cs)path('M '+c[0]+' '+bus+' V '+(c[1]-30),'parent');
   }
   host.append(svg);
   for(const n of graph.nodes){
-    const [x,y]=coords.get(n.id),b=node('button','family-2d-person',n.label);b.type='button';
+    const [x,y]=coords.get(n.id),b=node('button','family-2d-person');b.type='button';
+    b.append(node('strong','',n.label));if(n.year)b.append(node('small','',String(n.year)));
     b.dataset.id=n.id;b.style.left=x+'px';b.style.top=y+'px';b.onclick=()=>selectNode(n.id);
     host.append(b);
   }
   highlightFamily2D();
+}
+function centerFamily(){
+  const host=by('familyTreeCanvas'),scroll=by('mapFamily2D');
+  const person=[...host.querySelectorAll('button')].find(b=>b.dataset.id===selected);
+  if(person){scroll.scrollLeft=Math.max(0,person.offsetLeft-scroll.clientWidth/2);scroll.scrollTop=Math.max(0,person.offsetTop-scroll.clientHeight/2);}
 }
 function highlightFamily2D(){
   for(const b of by('familyTreeCanvas').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.id===selected));
@@ -477,6 +516,28 @@ async function changeMode(next){
   mode=next;applyMode();renderSelection();
   if(mode==='spatial'){await init3D();resize();resetCamera();}
 }
+function refreshPeriodOptions(entries){
+  const select=by('mapPeriod');
+  const decades=[...new Set(entries.map(e=>Number(e.year)).filter(y=>Number.isInteger(y)&&y>=1500&&y<=2100).map(y=>Math.floor(y/10)*10))].sort((a,b)=>a-b);
+  const items=[['all','Все годы'],...decades.map(y=>[String(y),y+'–'+(y+9)]),['custom','Выбрать 10 лет']];
+  options(select,items,periodChoice);select.value=periodChoice;
+  by('customPeriodLabel').hidden=periodChoice!=='custom';
+}
+by('mapPeriod').onchange=()=>{
+  periodChoice=by('mapPeriod').value;
+  if(periodChoice==='all')period=null;
+  else{
+    const start=periodChoice==='custom'?Number(by('customPeriod').value):Number(periodChoice);
+    if(!Number.isInteger(start)||start<1500||start>2091)return;
+    period={start,end:start+9};
+  }
+  updateGraph();
+};
+by('customPeriod').onchange=()=>{
+  const start=Number(by('customPeriod').value);
+  if(periodChoice!=='custom'||!Number.isInteger(start)||start<1500||start>2091)return;
+  period={start,end:start+9};updateGraph();
+};
 by('modeTimeline').onclick=async()=>{await changeMode('timeline');guideAction('timeline');};
 by('modeSpatial').onclick=async()=>{await changeMode('spatial');guideAction('spatial');};
 by('mapBack').onclick=()=>{if(window.veraGuideActive){guideAction('exit');return;}closeMap();};
