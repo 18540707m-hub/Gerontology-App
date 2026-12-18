@@ -1,4 +1,4 @@
-export const relationNames = {same_person:'О том же человеке',same_place:'О том же месте'};
+export const relationNames = {same_person:'О том же человеке',same_place:'О том же месте',related_theme:'Общая тема'};
 const norm = s => String(s||'').trim().toLocaleLowerCase('ru-RU').replace(/ё/g,'е').replace(/\s+/g,' ');
 export const demoPeople = [
   {id:'p1',name:'Анна Лебедева',years:'1918–1994',story:'Работала библиотекарем.',parents:['p8','p9'],partners:['p2']},
@@ -50,7 +50,7 @@ export function memoryGraph(entries,type){
   const nodes=entries.map(e=>({id:e.id,label:e.title||String(e.text||(e.partial?'Частичное воспоминание':'Воспоминание')).slice(0,45),year:e.year,detail:e.text||'',entry:e}));
   const ids=new Set(nodes.map(n=>n.id)), edges=new Map();
   const add=(a,b,explicit,reason)=>{if(a===b||!ids.has(a)||!ids.has(b))return;const key=[a,b].sort().join('|');const old=edges.get(key);edges.set(key,{a,b,explicit:explicit||old?.explicit||false,reason:reason||old?.reason||''});};
-  const keys=entries.map(e=>type==='same_person'?(e.people||[]).map(p=>norm(p.name)).filter(Boolean):[norm(e.place)].filter(Boolean));
+  const keys=entries.map(e=>type==='same_person'?(e.people||[]).map(p=>norm(p.name)).filter(Boolean):type==='same_place'?[norm(e.place)].filter(Boolean):[]);
   const previous=new Map();
   const ordered=entries.map((e,i)=>({e,keys:keys[i]})).sort((a,b)=>(Number(a.e.year)||0)-(Number(b.e.year)||0));
   for(const {e,keys:shared} of ordered){
