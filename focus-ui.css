@@ -2,11 +2,8 @@
 body:has(#homeView:not(.hidden)) .topbar,
 body:has(#mapView:not(.hidden)) .topbar{display:none}
 body:has(#homeView:not(.hidden)) .view{padding-top:8px}
-#homeView .composer-actions{display:flex;align-items:center;gap:12px}
 #homeView .record-main{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;min-width:150px}
 #homeView .record-main.recording-active{background:#e4a5b5;color:#261724}
-#homeView #johnSend[hidden]{display:none!important}
-#homeView .composer-privacy{margin-bottom:0}
 /* Archive navigation stays small and separate from the recording action. */
 .archive-shortcut{display:inline-flex;align-items:center;gap:.4rem;margin:.75rem 0 0;padding:.35rem .65rem;border:1px solid #594969;border-radius:1rem;background:#292333;color:#d7b5e5;font:inherit;font-size:.85rem;cursor:pointer}
 .map-surface{position:relative;margin:1rem 0;padding:.75rem;border:1px solid #514359;border-radius:1rem;background:#211c2b}

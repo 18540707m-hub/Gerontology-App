@@ -39,15 +39,7 @@
 .memory-time-card small,.memory-time-card span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .memory-time-card small{color:#c3a9d7;font-size:.7rem}.memory-time-card span{font-size:.85rem}
 .memory-time-card.selected{border-color:#a2dfb6;background:#244536;color:#e4ffe9}
-.reflection-panel{border-top:1px solid #514359;margin:1rem 0;padding-top:.75rem}
-.reflection-panel h4{margin:.3rem 0;font-size:1.05rem}
-.reflection-thread{display:grid;gap:.45rem;margin:.7rem 0}
-.reflection-john,.reflection-answer{padding:.6rem .8rem;border-radius:.8rem;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
-.reflection-john{background:#352840;border-left:3px solid #a2dfb6}
-.reflection-answer{background:#282337;border-left:3px solid #aa88c4}
-.reflection-form{display:grid;gap:.5rem}.reflection-form button{justify-self:start}
 
-.reflection-panel [hidden]{display:none!important}
 
 /* The two views share a time axis and selection. */
 .memory-time-links{position:absolute;inset:0;pointer-events:none;overflow:visible}
@@ -59,18 +51,6 @@
 .memory-time-tick{z-index:1}
 
 
-/* One composer, one primary view, and actions scoped to the selected memory. */
-.john-composer{margin:1rem 0;padding:1rem;border:1px solid #514359;border-radius:1rem;background:#25202f}
-.john-composer textarea{width:100%;resize:vertical;min-height:6rem;background:#211c2b;color:inherit;border:1px solid #695779;border-radius:.8rem;padding:.8rem;font:inherit}
-.composer-actions{display:flex;align-items:center;gap:.6rem;margin-top:.6rem}
-.composer-actions #johnSend{margin-left:auto;min-width:3rem}
-.john-composer .helper-text{margin:.5rem 0 0;font-size:.78rem}
-.john-log,.john-decision{display:grid;gap:.6rem;margin:.7rem 0}
-.john-log:empty{display:none}
-.john-bubble{border-radius:.85rem;padding:.65rem .85rem;white-space:pre-wrap;overflow-wrap:anywhere;background:#352840}
-.john-bubble.user{background:#292337}
-.john-decision{padding:.85rem;border:1px solid #695779;border-radius:.9rem}
-.john-decision[hidden],.memory-link-form[hidden],.map-inspector-links[hidden]{display:none!important}
 .map-modes{display:inline-flex;border:1px solid #594969;border-radius:2rem;padding:3px;gap:3px;margin:.6rem 0}
 .map-modes button{border:0;background:transparent;color:inherit;border-radius:2rem;padding:.45rem .9rem;font:inherit;cursor:pointer}
 .map-modes button[aria-pressed=true]{background:#3b5144;color:#e0ffe7}
@@ -101,3 +81,5 @@
 .map-more .map-relation{margin-top:.5rem}
 .topbar #openLibraryButton{font-size:.8rem;padding:.35rem .65rem}
 body:has(#homeView:not(.hidden)) #homeButton{display:none}
+
+.memory-link-form[hidden],.map-inspector-links[hidden]{display:none!important}

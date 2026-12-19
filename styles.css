@@ -145,11 +145,7 @@ body.high-contrast{--paper:#100d15;--card:#1a1622;--raised:#251e30;--ink:#fff;--
 #relativeForm fieldset{border:1px solid var(--line);border-radius:12px;margin:14px 0;padding:10px}
 #relativeForm legend{color:var(--plum)}
 #bookInfo .secondary-button{margin:5px 8px 5px 0;text-decoration:none}
-/* The conversation opens the diary. */
 .welcome-card>.welcome-kicker{max-width:none;margin:0 0 15px;font-size:12px}
-.john-intro{position:relative;margin-top:16px;max-width:85%;padding:12px 15px;border-left:2px solid var(--green);border-radius:0 12px 12px 0;background:#241b2c88}
-.john-name{color:var(--green);font-size:14px;font-weight:700;letter-spacing:.04em}
-.john-intro p{margin:3px 0 0;font-size:18px;line-height:1.45;color:var(--ink)}
 .library-launch{width:100%;justify-content:space-between;margin:12px 0 0}
 #homeView .choice-grid{margin:12px 0;gap:10px}
 #homeView .choice-card{min-height:0;padding:13px;gap:3px}
@@ -157,7 +153,6 @@ body.high-contrast{--paper:#100d15;--card:#1a1622;--raised:#251e30;--ink:#fff;--
 #homeView .choice-title{font-size:20px}
 #homeView .choice-note{font-size:14px}
 #libraryView .section-block{margin-top:14px}
-@media(max-width:420px){.john-intro{max-width:100%}.botanical{opacity:.35}}
 .welcome-card>p.welcome-kicker:last-of-type{max-width:none;margin:0 0 15px;font-size:12px}
 
 /* Keep the archive navigation focused on the chronology. */
@@ -168,3 +163,5 @@ body:has(#libraryView:not(.hidden)) .topbar{display:none}
 #libraryView .chronology-launch{border:0;background:none;color:var(--ink);font:inherit;font-size:clamp(27px,5vw,33px);font-weight:700;padding:0;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:var(--plum);text-underline-offset:5px}
 
 body:has(#libraryView:not(.hidden)) .app-footer{display:none}
+
+.welcome-copy{position:relative;max-width:75%;font-size:1.05rem;line-height:1.55;color:var(--ink)}

@@ -31,7 +31,7 @@
         form.hidden=true;toggle.hidden=false;input.value='';status.textContent='Комментарий сохранён.';await load();
       }catch(_){status.textContent='Не удалось сохранить комментарий.';}finally{save.disabled=false;}
     };
-    section.append(heading,list,toggle,form,status);host.append(section);load();
+    section.append(heading,list);if(!demo)section.append(toggle,form,status);host.append(section);load();
   }
   window.MemoryNotes={mount,stage:()=>state.stage,setStage:n=>{state.stage=n;persist();}};
 })();

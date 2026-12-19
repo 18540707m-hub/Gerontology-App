@@ -19,13 +19,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      - name: Check archive behavior
+        run: node --test tests/archive.test.cjs
       - name: Prepare static site
         run: |
           mkdir -p _site/icons _site/vendor
-          cp index.html record.html focus-ui.css tour.js tour.css app.js styles.css manifest.webmanifest sw.js chat.js chat.css family.js _site/
+          cp index.html record.html focus-ui.css tour.js tour.css app.js styles.css manifest.webmanifest sw.js family.js attachments.js guide-books.svg _site/
           cp icons/* _site/icons/
-          cp map-data.js map-view.js map.css timeline.js temporal-model.js partial.js reflection.js media.js composer.js _site/
-          cp vera-notes.js reactions.css connections.js profile.js _site/
+          cp map-data.js map-view.js map.css timeline.js temporal-model.js partial.js media.js _site/
+          cp vera-notes.js reactions.css profile.js _site/
           cp vendor/three.module.min.js vendor/THREE-LICENSE.txt _site/vendor/
       - uses: actions/upload-pages-artifact@v3
         with:

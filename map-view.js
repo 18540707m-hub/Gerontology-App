@@ -1,10 +1,9 @@
-import {relationNames,demoPeople,demoMemories,memoryGraph,familyGraph,graphPositions} from './map-data.js?v=37';
+import {relationNames,demoPeople,demoMemories,memoryGraph,familyGraph,graphPositions} from './map-data.js?v=40';
 import {drawTimeline,highlightTimeline} from './timeline.js?v=39';
 import {photoElement,photoCredit} from './media.js?v=25';
 import {buildTemporalModel} from './temporal-model.js?v=39';
 const by=id=>document.getElementById(id);
 const node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
-const guideAction=(type,id)=>{if(demo&&window.veraGuideActive)window.dispatchEvent(new CustomEvent('vera:action',{detail:{type,id}}));};
 const norm=s=>String(s||'').trim().toLocaleLowerCase('ru-RU').replace(/ё/g,'е').replace(/\s+/g,' ');
 let mode='spatial',period=null,periodChoice='all';
 let demo=false,scope='memories',relation='same_person',selected=null,back='libraryView',graph={nodes:[],edges:[]};
@@ -52,6 +51,7 @@ function renderList(){
     const b=node('button','memory-list-card');b.type='button';
     const photo=photoElement(n.entry,'list-photo');if(photo)b.append(photo);
     const body=node('span','memory-list-body');body.append(node('strong','',n.label));
+    if(n.entry?.videos?.length)body.append(node('small','','Видео · '+n.entry.videos.length));
     if(n.year)body.append(node('small','',String(n.year)));
     if(n.detail)body.append(node('span','memory-list-excerpt',n.detail));
     b.append(body);b.onclick=()=>selectNode(n.id,true);list.append(b);
@@ -69,12 +69,12 @@ function selectNode(id,inspect=false,origin='map'){
     }
   }
   if(inspect&&scope==='memories')inspectMemory(id);
-  if(scope==='family')guideAction('person',id);
 }
 const inspector=node('dialog','map-inspector');inspector.setAttribute('aria-label','Сведения о воспоминании');
 by('mapView').append(inspector);
 function inspectMemory(id){
   const n=graph.nodes.find(x=>x.id===id);if(!n)return;
+  for(const host of inspector.querySelectorAll('.attachment-list'))ArchiveAttachments.clear(host);
   inspector.replaceChildren();
   const close=node('button','text-button','Закрыть');close.type='button';close.onclick=()=>inspector.close();
   inspector.append(close);
@@ -86,9 +86,8 @@ function inspectMemory(id){
   inspector.append(node('h3','',n.label));
   if(n.year)inspector.append(node('p','helper-text',String(n.year)));
   inspector.append(node('p','map-detail-text',n.detail||(n.entry?.kind==='audio'?'Голосовое воспоминание.':n.entry?.partial?'Пока сохранены отдельные детали.':'Текст не добавлен.')));
-  const photos=n.entry?.demoPhoto?[n.entry]:((n.entry?.images||[]).map(im=>({images:[im]})));
-  for(const entry of photos){const img=photoElement(entry,'inspector-photo');if(img)inspector.append(img);}
-  const credit=photoCredit(n.entry);if(credit)inspector.append(credit);
+  if(n.entry?.demoPhoto){const img=photoElement(n.entry,'inspector-photo');if(img)inspector.append(img);const credit=photoCredit(n.entry);if(credit)inspector.append(credit);}
+  const mediaHost=node('div','attachment-list');ArchiveAttachments.render(mediaHost,n.entry?.images||[],n.entry?.videos||[]);if(mediaHost.childElementCount)inspector.append(mediaHost);
   if(n.entry?.audio instanceof Blob){const audio=node('audio','audio-player');audio.controls=true;audio.src=URL.createObjectURL(n.entry.audio);audio.addEventListener('emptied',()=>URL.revokeObjectURL(audio.src),{once:true});inspector.append(audio);}
   if(n.entry?.partial)inspector.append(node('p','helper-text','Частичная запись'));
   const period=[n.entry?.periodStart,n.entry?.periodEnd].filter(Boolean).join(' — ');
@@ -98,27 +97,27 @@ function inspectMemory(id){
   if(names.length)inspector.append(node('p','helper-text','Люди · '+names.join(', ')));
   const actions=node('details','memory-actions');actions.append(node('summary','','Действия'));
   if(!demo){
-    const input=node('input');input.type='file';input.accept='image/*';input.multiple=true;input.hidden=true;
-    const addPhoto=node('button','secondary-button','Добавить фото');addPhoto.type='button';addPhoto.onclick=()=>input.click();
+    const input=node('input');input.type='file';input.accept='image/*,video/*';input.multiple=true;input.hidden=true;
+    const addMedia=node('button','secondary-button','Добавить фото или видео');addMedia.type='button';addMedia.onclick=()=>input.click();
     input.onchange=async()=>{
-      const files=[...input.files].filter(f=>f.type.startsWith('image/'));if(!files.length)return;
-      addPhoto.disabled=true;
+      const files=[...input.files];if(!files.length)return;addMedia.disabled=true;
       try{
         const entry=await getRecord(id);if(!entry)throw Error('missing');
-        entry.images=[...(entry.images||[]),...files.map(f=>({name:f.name,type:f.type,blob:f}))];
+        entry.images=entry.images||[];entry.videos=entry.videos||[];
+        const count=ArchiveAttachments.append(files,entry.images,entry.videos);if(!count)throw Error('format');
         entry.updatedAt=Date.now();await saveRecord(entry);realEntries=await getAllRecords();
-        updateGraph();inspectMemory(id);toast('Фотографии добавлены.');
-      }catch(_){toast('Не удалось сохранить фото. Проверьте свободное место.');}
-      finally{addPhoto.disabled=false;input.value='';}
+        updateGraph();inspectMemory(id);toast('Фото и видео добавлены.');
+      }catch(_){toast('Не удалось добавить файлы. Проверьте формат и свободное место.');}
+      finally{addMedia.disabled=false;input.value='';}
     };
-    actions.append(addPhoto,input);
+    inspector.append(addMedia,input);
+    const help=node('details','attachment-help');help.append(node('summary','','Как добавить фото или видео'),ArchiveAttachments.instructions());inspector.append(help);
     const open=node('button','text-button','Изменить запись');open.type='button';
     open.onclick=()=>{inspector.close();active=false;openEntry(id);};actions.append(open);
     const partial=node('button','text-button','Дополнить по частям');partial.type='button';
     partial.onclick=()=>{inspector.close();active=false;window.openPartial?.(id,null,async()=>{await openMap('memories',false,id);inspectMemory(id);});};actions.append(partial);
   }
   window.MemoryNotes?.mount(inspector,n.entry,demo);
-  window.mountReflection(actions,n.entry,demo,{contextEntries:demo?demoMemories:undefined});
   const linked=new Map();
   for(const e of graph.edges.filter(e=>e.a===id||e.b===id)){
     const other=graph.nodes.find(x=>x.id===(e.a===id?e.b:e.a));if(other)linked.set(other.id,other);
@@ -127,7 +126,7 @@ function inspectMemory(id){
   if(linked.size){
     const detail=node('div','map-inspector-links');detail.hidden=true;
     const toggle=node('button','text-button','Связанные воспоминания');toggle.type='button';toggle.setAttribute('aria-expanded','false');
-    toggle.onclick=()=>{detail.hidden=!detail.hidden;toggle.setAttribute('aria-expanded',String(!detail.hidden));if(!detail.hidden)guideAction('links',id);};
+    toggle.onclick=()=>{detail.hidden=!detail.hidden;toggle.setAttribute('aria-expanded',String(!detail.hidden));};
     for(const other of linked.values()){
       const b=node('button','map-list-item',other.label);b.type='button';
       b.onclick=()=>{selectNode(other.id);inspectMemory(other.id);};detail.append(b);
@@ -136,7 +135,7 @@ function inspectMemory(id){
     }
     inspector.append(toggle,detail);
   }
-  if(graph.nodes.length>1){
+  if(!demo&&graph.nodes.length>1){
     const toggle=node('button','text-button','Связать с другим воспоминанием');toggle.type='button';
     const form=node('form','memory-link-form');form.hidden=true;
     const target=node('select','text-input');target.setAttribute('aria-label','Другое воспоминание');
@@ -159,11 +158,8 @@ function inspectMemory(id){
     };
     actions.append(toggle,form);
   }
-  const suggestion=actions.querySelector('.connection-suggestions');
-  if(suggestion)inspector.append(suggestion);
   inspector.append(actions);
-  if(!inspector.open){if(demo&&window.veraGuideActive)inspector.show();else inspector.showModal();}
-  guideAction('memory',id);
+  if(!inspector.open)inspector.showModal();
 }
 function renderSelection(){
   const box=by(scope==='family'&&mode==='timeline'?'mapFamilyDetail':'mapDetail');box.replaceChildren();
@@ -538,16 +534,15 @@ by('customPeriod').onchange=()=>{
   if(periodChoice!=='custom'||!Number.isInteger(start)||start<1500||start>2091)return;
   period={start,end:start+9};updateGraph();
 };
-by('modeTimeline').onclick=async()=>{await changeMode('timeline');guideAction('timeline');};
-by('modeSpatial').onclick=async()=>{await changeMode('spatial');guideAction('spatial');};
-by('mapBack').onclick=()=>{if(window.veraGuideActive){guideAction('exit');return;}closeMap();};
+by('modeTimeline').onclick=async()=>{await changeMode('timeline');};
+by('modeSpatial').onclick=async()=>{await changeMode('spatial');};
+by('mapBack').onclick=closeMap;
 by('mapRelation').onchange=e=>{relation=e.target.value;updateGraph();};
 by('showVera').onclick=()=>{
   by('mapMore').open=false;
-  if(window.veraGuideActive){if(inspector.open)inspector.close();guideAction('exit');openMap('memories',false);return;}
   openMap('memories',!demo);
 };
-by('showFamily').onclick=async()=>{by('mapMore').open=false;if(demo){if(inspector.open)inspector.close();await openMap('family',true,'p5');guideAction('family');}else $('familyTreeButton').click();};
+by('showFamily').onclick=async()=>{by('mapMore').open=false;if(demo){if(inspector.open)inspector.close();await openMap('family',true,'p5');}else $('familyTreeButton').click();};
 by('showSettings').onclick=()=>{by('mapMore').open=false;by('settingsDialog').showModal();};
 by('closeSettings').onclick=()=>by('settingsDialog').close();
 $('familyBack').onclick=()=>openMap('memories',demo);
@@ -560,43 +555,5 @@ by('entryMapButton').onclick=()=>openMap('memories',false,activeEntryId);
 
 
 
-// Guided examples never read or modify the personal archive.
-window.tourOpenMap=async()=>{if(inspector.open)inspector.close();await openMap('memories',true,'m1');};
-window.tourOpenMemory=async(showLinks=false)=>{
-  if(inspector.open)inspector.close();
-  await openMap('memories',true,'m1');inspectMemory('m1');
-  if(showLinks){const toggle=[...inspector.querySelectorAll('button')].find(b=>b.textContent==='Связанные воспоминания');toggle?.click();}
-};
-window.tourOpenSpatial=async()=>{if(inspector.open)inspector.close();await openMap('memories',true,'m1');await changeMode('spatial');};
-window.tourOpenFamily=async()=>{if(inspector.open)inspector.close();await openMap('family',true,'p5');};
-window.tourFinish=()=>{if(inspector.open)inspector.close();active=false;cancelAnimationFrame(frame);showView('homeView');};
 
-// The fictional workshop only changes Vera's example, never the personal archive.
-const winter=demoMemories.find(e=>e.id==='m6');
-const winterBase={...winter,people:[...winter.people],relations:[...winter.relations]};
-function applyWorkshop(stage){
-  const source='vera-workshop';
-  for(const memory of demoMemories)memory.relations=(memory.relations||[]).filter(r=>r.source!==source);
-  Object.assign(winter,winterBase,{people:[...winterBase.people],relations:[...winterBase.relations]});
-  if(stage>=1)Object.assign(winter,{title:'Зимний день',year:1975,text:'Помню только, что зимой 1975 года случилось что-то важное.',partial:true});
-  if(stage>=2)Object.assign(winter,{text:'Кажется, я была у бабушки. Помню её руки и книгу.',people:[{name:'Анна Лебедева'}],place:'Дом бабушки'});
-  if(stage>=3)Object.assign(winter,{title:'Зимнее чтение',text:'Мы с бабушкой сидели у окна. Она читала мне вслух, а потом разрешила оставить книгу у себя. Мне казалось, что мне доверили что-то очень ценное.',partial:false,yearCertainty:'approximate'});
-  if(stage>=4){
-    for(const otherId of ['m2','m16']){
-      const other=demoMemories.find(e=>e.id===otherId);
-      winter.relations.push({to:otherId,type:'same_person',source});
-      other.relations.push({to:winter.id,type:'same_person',source});
-    }
-  }
-}
-applyWorkshop(window.MemoryNotes?.stage()||0);
-window.applyVeraWorkshop=stage=>{
-  applyWorkshop(stage);window.MemoryNotes?.setStage(stage);
-  if(demo&&scope==='memories'){selected='m6';updateGraph();}
-};
-
-window.addEventListener('memory:connections-changed',async e=>{
-  if(!active||scope!=='memories'||demo!==e.detail.demo)return;
-  if(!demo)realEntries=await getAllRecords();
-  updateGraph();
-});
+inspector.addEventListener('close',()=>{for(const host of inspector.querySelectorAll('.attachment-list'))ArchiveAttachments.clear(host);});
