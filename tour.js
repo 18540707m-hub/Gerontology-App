@@ -1,5 +1,5 @@
 (() => {
-  const key=(window.TatianaProfile?.prefix||'')+'family-archive-reading-guide-v1';
+  const key=(window.ArchiveProfile?.prefix||'')+'family-archive-reading-guide-v1';
   function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
   function button(text,fn,cls){const b=el('button',cls||'secondary-button',text);b.type='button';b.onclick=fn;return b;}
   const dialog=el('dialog','reading-guide');dialog.setAttribute('aria-labelledby','readingGuideTitle');
@@ -36,6 +36,6 @@
   document.addEventListener('DOMContentLoaded',()=>{
     document.getElementById('startTour').onclick=open;
     let seen=false;try{seen=localStorage.getItem(key)==='seen';}catch(_){}
-    if(!seen)(window.TatianaProfile?.whenReady||Promise.resolve()).then(open);
+    if(!seen)(window.ArchiveProfile?.whenReady||Promise.resolve()).then(open);
   });
 })();

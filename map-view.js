@@ -40,7 +40,7 @@ function updateGraph(){
   by('mapTimelineSection').classList.toggle('hidden',scope!=='memories');
   if(temporal)drawTimeline(by('mapTimeline'),temporal,graph.edges,selected,id=>selectNode(id,true,'timeline'));
   by('mapMemories').classList.toggle('hidden',scope!=='memories');
-  by('showVera').textContent=demo?'Архив Татьяны':'Пример Веры';
+  by('showVera').textContent=demo?'Мой архив':'Пример Веры';
   applyMode();rebuildScene();renderSelection();renderList();resetCamera();
   if(temporal&&selected)requestAnimationFrame(()=>highlightTimeline(by('mapTimeline'),selected,true));
 }

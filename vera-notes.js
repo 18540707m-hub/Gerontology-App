@@ -1,6 +1,6 @@
 (() => {
   const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
-  const key=(window.TatianaProfile?.prefix||'')+'vera-example-notes-v1';
+  const key=(window.ArchiveProfile?.prefix||'')+'vera-example-notes-v1';
   const seeds={
     m2:['Удивительно, что я до сих пор помню эту полку и то, как бабушка мне доверяла.'],
     m11:['Давно я не вспоминала тот вечер. Как же трудно было тогда прощаться с Леной.'],
